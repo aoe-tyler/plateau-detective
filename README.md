@@ -37,7 +37,7 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 | `QWEN_API_KEY` | 百炼通用业务空间密钥（`sk-ws-`，不使用 Token Plan 或 Coding Plan）；配置任一 Qwen 连接变量时不会退回其他供应商 |
 | `QWEN_BASE_URL` | 必须是 `https://{workspace}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` |
 | `QWEN_MODEL` | 默认 `qwen-plus`；可显式选同一业务空间支持的 Qwen JSON 模式模型 |
-| `QWEN_HEVY_APPROVED` / `QWEN_HEVY_RETENTION` | 仅在 Hevy 批准、核实适用的禁止复用与 API 留存约定后设置；值分别为 `true` 和公开展示的英文留存说明。默认关闭真人 AI |
+| `QWEN_HEVY_ENABLED` / `QWEN_HEVY_RETENTION` | 部署开关；值为 `true` 时可启用，另须提供公开展示的英文留存说明。不设置时关闭真人 AI；即使启用也必须由用户主动点击发送。 |
 | `MODEL_BASE_URL` | 可选，默认 `https://api.deepseek.com`。使用 HTTPS 基址，可带路径前缀，末尾自动追加 `/chat/completions`。不带账号、密码、查询或片段 |
 | `MODEL_NAME` | 默认 `deepseek-flash`。使用其他兼容网关时显式指定模型 |
 | `MODEL_API_KEY` | 可选，只配置在服务端。它会发给上方指定的服务商，切换服务商时同步更换 |
@@ -69,7 +69,7 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 - 三项日限额均按上海时间零点重置。留空取默认值，填写非负十进制安全整数。任一项为 0 或格式无效时只返回规则版。每个账号或匿名访客每 60 秒最多 3 次，每个进程最多并发两次上游请求。超限后页面说明原因并显示规则计划。
 - 每次获准的 AI 请求都计入三项日限额，包括上游失败、固定 Demo 的并发合并及 10 分钟内命中成功缓存的请求。被限流、无配置、无可分析动作和普通页面加载不计。真人 AI 结果不缓存。计数在单进程内存中，重启会清零，多实例不共享，仍需设置供应商侧费用控制。
 - 从 OAuth 返回的 `user_id` 生成进程内的不可逆标识。重新登录、刷新令牌和切换 Demo 共用账号额度，未返回标识的已登录用户共享保守额度。IP 也只以带密钥的摘要计数。仅在 HTTPS 站点经本机回环代理且 `X-Forwarded-Proto` 为 `https` 时采用单个有效的 `CF-Connecting-IP`，其他情况使用直连地址。部署时应确保本机代理由 cloudflared 管理并覆盖此请求头，其他代理后的访客可能共用同一额度。
-- Qwen 使用百炼 OpenAI 兼容的 Chat Completions 接口，`json_object` 且 `enable_thinking: false`。真人 AI 只能用 Qwen 且默认关闭；开启前按 [Hevy 开发者条款](https://developers.hevy.com/terms) 核实批准范围、合法处理依据和告知同意，确认供应商的 API 留存期限并以书面协议禁止训练和其他复用，同时补上实际隐私联系渠道。
+- Qwen 使用百炼 OpenAI 兼容的 Chat Completions 接口，`json_object` 且 `enable_thinking: false`。真人 AI 只能用 Qwen，且必须由用户主动点击确认发送。运营方仍需按 [Hevy 开发者条款](https://developers.hevy.com/terms) 核实批准范围、合法处理依据和告知同意，确认供应商的 API 留存期限并以书面协议禁止训练和其他复用，同时补上实际隐私联系渠道。
 
 ## 免费部署
 

@@ -49,9 +49,9 @@ export function modelSettings(env) {
     const key = env.QWEN_API_KEY?.trim();
     const name = env.QWEN_MODEL?.trim() || 'qwen-plus';
     if (!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cn-beijing\.maas\.aliyuncs\.com\/compatible-mode\/v1$/.test(base ?? '') ||
-        !/^sk-ws-[A-Za-z0-9_-]{12,154}$/.test(key ?? '') || !/^qwen-[a-z0-9][a-z0-9.-]{0,69}$/.test(name)) return {};
+        !/^sk-ws-[A-Za-z0-9._~-]{12,4090}$/.test(key ?? '') || !/^qwen-[a-z0-9][a-z0-9.-]{0,69}$/.test(name)) return {};
     const retention = env.QWEN_HEVY_RETENTION?.trim();
-    const modelLiveRetention = env.QWEN_HEVY_APPROVED === 'true' && retention && /^[ -~]{5,240}$/.test(retention) ? retention : null;
+    const modelLiveRetention = env.QWEN_HEVY_ENABLED === 'true' && retention && /^[ -~]{5,240}$/.test(retention) ? retention : null;
     return {
       modelEndpoint: base + '/chat/completions', model: name, modelKey: key, modelProvider: 'Qwen',
       modelLiveRetention, modelLimits: limits(env),
