@@ -1,0 +1,19 @@
+{
+  "name": "plateau-detective",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node src/start.mjs",
+    "start:local": "node --env-file-if-exists=.env src/start.mjs",
+    "test": "node --test --test-reporter=spec test/*.test.mjs",
+    "test:browser": "node test/browser.mjs",
+    "test:all": "npm test && npm run test:browser"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

@@ -1,0 +1,6 @@
+﻿2026-12-14T22:56:36.0756446+08:00 New Chrome/node processes remaining after test: 0
+Smoke test processes remaining: 0
+
+2026-12-14T23:03:12+08:00 / list-marker RED run: new Node/Chrome/cmd processes remaining: 0
+2026-12-14T23:03:32+08:00 / full suite: new Node/Chrome/cmd processes remaining: 0
+Both runs compared process IDs before and after execution. All 10 browser scenarios verified browser disconnect and HTTP server close. No separate app server started; pre-existing processes were left alone.

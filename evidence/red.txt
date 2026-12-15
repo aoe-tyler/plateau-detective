@@ -1,0 +1,102 @@
+﻿
+> plateau-detective@0.1.0 test
+> node --test --test-reporter=spec test/*.test.mjs
+
+node:internal/modules/esm/resolve:274
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'E:\T3 PROJECT\漏洞赏金\hevy-labs-backend\src\auth.mjs' imported from E:\T3 PROJECT\漏洞赏金\hevy-labs-backend\test\auth.test.mjs
+    at finalizeResolution (node:internal/modules/esm/resolve:274:11)
+    at moduleResolve (node:internal/modules/esm/resolve:859:10)
+    at defaultResolve (node:internal/modules/esm/resolve:983:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:731:20)
+    at ModuleLoader.resolve (node:internal/modules/esm/loader:708:38)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:310:38)
+    at ModuleJob._link (node:internal/modules/esm/module_job:183:49) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///E:/T3%20PROJECT/%E6%BC%8F%E6%B4%9E%E8%B5%8F%E9%87%91/hevy-labs-backend/src/auth.mjs'
+}
+
+Node.js v22.20.0
+✖ test\auth.test.mjs (179.4095ms)
+node:internal/modules/esm/resolve:274
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'E:\T3 PROJECT\漏洞赏金\hevy-labs-backend\src\app.mjs' imported from E:\T3 PROJECT\漏洞赏金\hevy-labs-backend\test\fixture.mjs
+    at finalizeResolution (node:internal/modules/esm/resolve:274:11)
+    at moduleResolve (node:internal/modules/esm/resolve:859:10)
+    at defaultResolve (node:internal/modules/esm/resolve:983:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:731:20)
+    at ModuleLoader.resolve (node:internal/modules/esm/loader:708:38)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:310:38)
+    at ModuleJob._link (node:internal/modules/esm/module_job:183:49) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///E:/T3%20PROJECT/%E6%BC%8F%E6%B4%9E%E8%B5%8F%E9%87%91/hevy-labs-backend/src/app.mjs'
+}
+
+Node.js v22.20.0
+✖ test\coach.test.mjs (134.6866ms)
+node:internal/modules/esm/resolve:274
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'E:\T3 PROJECT\漏洞赏金\hevy-labs-backend\src\demo.mjs' imported from E:\T3 PROJECT\漏洞赏金\hevy-labs-backend\test\data.test.mjs
+    at finalizeResolution (node:internal/modules/esm/resolve:274:11)
+    at moduleResolve (node:internal/modules/esm/resolve:859:10)
+    at defaultResolve (node:internal/modules/esm/resolve:983:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:731:20)
+    at ModuleLoader.resolve (node:internal/modules/esm/loader:708:38)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:310:38)
+    at ModuleJob._link (node:internal/modules/esm/module_job:183:49) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///E:/T3%20PROJECT/%E6%BC%8F%E6%B4%9E%E8%B5%8F%E9%87%91/hevy-labs-backend/src/demo.mjs'
+}
+
+Node.js v22.20.0
+✖ test\data.test.mjs (121.097ms)
+node:internal/modules/esm/resolve:274
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'E:\T3 PROJECT\漏洞赏金\hevy-labs-backend\public\payload.mjs' imported from E:\T3 PROJECT\漏洞赏金\hevy-labs-backend\test\write.test.mjs
+    at finalizeResolution (node:internal/modules/esm/resolve:274:11)
+    at moduleResolve (node:internal/modules/esm/resolve:859:10)
+    at defaultResolve (node:internal/modules/esm/resolve:983:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:731:20)
+    at ModuleLoader.resolve (node:internal/modules/esm/loader:708:38)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:310:38)
+    at ModuleJob._link (node:internal/modules/esm/module_job:183:49) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///E:/T3%20PROJECT/%E6%BC%8F%E6%B4%9E%E8%B5%8F%E9%87%91/hevy-labs-backend/public/payload.mjs'
+}
+
+Node.js v22.20.0
+✖ test\write.test.mjs (107.3673ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 248.1488
+
+✖ failing tests:
+
+test at test\auth.test.mjs:1:1
+✖ test\auth.test.mjs (179.4095ms)
+  'test failed'
+
+test at test\coach.test.mjs:1:1
+✖ test\coach.test.mjs (134.6866ms)
+  'test failed'
+
+test at test\data.test.mjs:1:1
+✖ test\data.test.mjs (121.097ms)
+  'test failed'
+
+test at test\write.test.mjs:1:1
+✖ test\write.test.mjs (107.3673ms)
+  'test failed'

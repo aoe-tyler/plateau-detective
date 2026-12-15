@@ -1,0 +1,30 @@
+2026-12-14T23:03:12.1179618+08:00 / node --test --test-reporter=spec test/coach.test.mjs / v22.20.0
+修复前，新增测试已落地。以下摘录针对列表回归、正例和进程核查的输出。
+
+▶ Markdown list markers in a model reason reject the entire batch
+  ✖ "- Training data looks stable." (8.8569ms)
+  ✔ "* Training data looks stable." (7.0341ms)
+  ✖ "+ Training data looks stable." (6.9044ms)
+  ✖ "1. Training data looks stable." (5.9582ms)
+  ✖ "  - Training data looks stable." (6.0856ms)
+  ✔ "  * Training data looks stable." (4.8618ms)
+  ✖ "  + Training data looks stable." (4.2935ms)
+  ✖ "  1. Training data looks stable." (5.0277ms)
+✖ Markdown list markers in a model reason reject the entire batch (50.5801ms)
+✔ Model accepts plain reasons with numbers and hyphens (5.7826ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 9
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 302.9141
+
+六条失败子测试均为 AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+'model' !== 'rules'
+
+第七个失败计数为包含这六条子测试的父测试。`*` 已被旧字符白名单拒绝。
+New Node/Chrome/cmd processes remaining: 0
+exit=1

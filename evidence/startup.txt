@@ -1,0 +1,9 @@
+﻿2026-12-14T22:54:59.4789481+08:00 / node src/start.mjs / no real account or credentials
+PID 44508 bound 0.0.0.0:3000, GET /healthz 200 {"ok":true}
+GET /?mode=demo 200, GET /api/dashboard?mode=demo 200
+mode=demo workouts=36 W08=99.2 W09-12=99.2 push=48 pull=32 coach=rules
+Startup PID 44508 exited=True
+PID 46420 bound 0.0.0.0:43177, GET /healthz 200 {"ok":true}
+GET /?mode=demo 200, GET /api/dashboard?mode=demo 200
+mode=demo workouts=36 W08=99.2 W09-12=99.2 push=48 pull=32 coach=rules
+Startup PID 46420 exited=True

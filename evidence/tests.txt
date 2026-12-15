@@ -1,0 +1,90 @@
+﻿2026-12-14T22:56:20.3539724+08:00 / npm.cmd run test:all / Node v22.20.0
+
+> plateau-detective@0.1.0 test:all
+> npm test && npm run test:browser
+
+
+> plateau-detective@0.1.0 test
+> node --test --test-reporter=spec test/*.test.mjs
+
+✔ OAuth default localhost and HTTPS-only non-loopback redirects (1.3853ms)
+✔ OAuth authorization, server exchange, session rotation, replay denial and logout (75.1367ms)
+✔ OAuth wrong state, expired state and denial never exchange code (28.7892ms)
+✔ OAuth exchange failure sanitized, no signed-in session (15.1784ms)
+✔ A browser with expired callback gets a clean recovery URL and 8-hour sessions expire (15.2915ms)
+✔ Concurrent pagination coalesces refresh and rotates once on each expiry (88.8447ms)
+✔ Early 401 on reads refreshes once. Failed refresh discards access (88.7535ms)
+✔ Rule coach reproduces three prescriptions, each with evidence, action and expected effect (57.3347ms)
+✔ Model can propose less volume without inventing weights or exercise IDs (29.9421ms)
+✔ Model only on explicit request, anonymised input and bounded choices. No Hevy writes (30.8416ms)
+✔ Unavailable, rejected and invalid model outputs fall back to usable rule coach (34.97ms)
+✔ Invalid model reasons reject the whole response without mixing AI and rule items (59.1608ms)
+✔ Model accepts a 160-character plain reason but no unrecognised prescription fields (12.3536ms)
+✔ Demo, live and fallback dashboards share top-level, lift, workout, set, trend and plan fields (116.7788ms)
+✔ Demo 36 workouts, W08 99.2 kg, W09–12 plateau, 48/32 and 112 primary sets (0.7598ms)
+✔ Week/day mapping uses the last 84 Shanghai dates, ignores warmups and duplicates (0.4453ms)
+✔ Missing week is unknown, single uses actual kg, 11 reps counts volume only (0.3665ms)
+✔ Unrounded gains break a plateau. Empty weeks and zero upper-body sets stay finite (0.4897ms)
+✔ A switch to demo stops outstanding pagination before a late page can restore write access (32.4053ms)
+✔ Shanghai midnight moves a working set into the correct week (0.6271ms)
+✔ Assisted, missing templates and nonpositive weights do not produce e1RM prescriptions (0.3165ms)
+✔ Paged Hevy reads (10/10/100) include oldest in-range sets, exclude older history (14.5267ms)
+✔ Demo fallback with no configuration, empty history or invalid page never issues a write draft (36.1842ms)
+✔ Platform start, engine, PORT, 0.0.0.0 and canonical public redirect stay independent (9.0338ms)
+✔ GET and HEAD healthz accept platform probe hosts without cookies, OAuth, reads or model calls (43.0924ms)
+✔ Public proxy uses only configured HTTPS origin, Secure Lax cookies and safe redirects (21.4271ms)
+✔ Forwarded headers cannot change the localhost callback, cookie or request ID (6.5241ms)
+Captured redacted diagnostic {"requestId":"085285ca-0531-43e3-8997-2aa1b82042be","stage":"model","category":"invalid_reason","status":502}
+✔ Correlated diagnostics distinguish model failures without fake tokens, request body or raw errors (154.4105ms)
+✔ Unexpected 500 has a fresh server ID and a closed diagnostic schema (16.2957ms)
+✔ OAuth exchange, refresh, Hevy read and write errors log only safe stage, category and status (92.9899ms)
+✔ Demo local preview has only the selection, no live draft and zero requests to Hevy (70.5546ms)
+✔ Review and cancel = 0 POST. Unconfirmed, changed, duplicate and unknown selection rejected (46.2701ms)
+Approved 1 exercise. Concurrent + repeat + reload = 1 upstream POST
+✔ Concurrent confirm, repeat and page reload with identical body = 1 POST /v1/routines (49.1143ms)
+✔ 403 free limit, scope denial, throttling, uncertain outcome and 401 stay distinct. No POST retries (323.7018ms)
+✔ Logged out and expired draft cannot write (12.2933ms)
+✔ Switching to demo revokes an unconfirmed live draft (7.3569ms)
+✔ Unknown write result stays locked after a new page and fresh draft (40.1097ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 933.4835
+
+> plateau-detective@0.1.0 test:browser
+> node test/browser.mjs
+
+after 1440 {"overflow":0,"firstReviewY":1203,"heatTarget":38,"trend":"99.2","red":4,"heat":20}
+after 768 {"overflow":0,"firstReviewY":1290,"heatTarget":38,"trend":"99.2","red":4,"heat":20}
+after 390 {"overflow":0,"firstReviewY":2519,"heatTarget":40,"trend":"99.2","red":4,"heat":20}
+after 320 {"overflow":0,"firstReviewY":2774,"heatTarget":40,"trend":"99.2","red":4,"heat":20}
+320px shortcut: Review button top after one tap = 606 px
+Offline demo: 5 lifts, 4 red diamonds, dashed line, 20 cells, 48/32, keyboard, hatch, dark OK
+Offline demo: preview 2 selected, cancel + Escape = 0 requests, receipt matches preview, edits clear it
+Page exceptions = 0, external requests = 0
+Fake live: review + cancel = 0 requests, double confirm = 1 POST /api/routines = 1 POST /v1/routines, exact selected payload
+Fake live → demo → live → logout OK
+Page exceptions = 0, external requests = 0
+Fake 403: actionable 4-routine limit, no false receipt, 1 POST
+Page exceptions = 0, external requests = 0
+Empty history → labelled demo with sync option OK
+Page exceptions = 0, external requests = 0
+Missing weeks, long custom names and no push/pull: 320 px, no overflow or invented values
+Page exceptions = 0, external requests = 0
+Three fake model reasons displayed separately from training evidence
+Fake AI: first load = 0 calls, explicit opt-in = 1, new plan clears approval and cannot write
+Page exceptions = 0, external requests = 0
+Fake model unavailable → live rule coach visible and usable
+Page exceptions = 0, external requests = 0
+Missing reason → labelled rule fallback, zero model reasons and zero account writes
+Page exceptions = 0, external requests = 0
+Loading indicator, direct demo shortcut, failed load and retry to demo OK
+Page exceptions = 0, external requests = 0
+No eligible weights: keeps muscle volume, no plateau or routine
+Page exceptions = 0, external requests = 0
+All 10 browser scenarios finished. Verified browser disconnect and HTTP server close for each.
+exit=0

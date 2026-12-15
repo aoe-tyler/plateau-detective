@@ -1,0 +1,30 @@
+﻿✖ OAuth default localhost and HTTPS-only non-loopback redirects (2.5351ms)
+✖ OAuth authorization, server exchange, session rotation, replay denial and logout (59.087ms)
+✖ OAuth wrong state, expired state and denial never exchange code (10.3316ms)
+✖ OAuth exchange failure sanitized, no signed-in session (10.8748ms)
+✖ Concurrent pagination coalesces refresh and rotates once on each expiry (5.9722ms)
+✖ Early 401 on reads refreshes once. Failed refresh discards access (6.563ms)
+✖ Rule coach reproduces three prescriptions, each with evidence, action and expected effect (49.3056ms)
+✖ Model only on explicit request, anonymised input and bounded choices. No Hevy writes (14.8237ms)
+✖ Unavailable, rejected and invalid model outputs fall back to usable rule coach (10.9421ms)
+✖ Demo 36 workouts, W08 99.2 kg, W09–12 plateau, 48/32 and 112 primary sets (2.3829ms)
+✖ Week/day mapping uses the last 84 Shanghai dates, ignores warmups and duplicates (1.6131ms)
+✖ Missing week is unknown, single uses actual kg, 11 reps counts volume only (0.2293ms)
+✖ Unrounded gains break a plateau. Empty weeks and zero upper-body sets stay finite (0.3154ms)
+✖ Assisted, missing templates and nonpositive weights do not produce e1RM prescriptions (0.1754ms)
+✖ Paged Hevy reads (10/10/100) include oldest in-range sets, exclude older history (50.6987ms)
+✖ Demo fallback with no configuration, empty history or invalid page never issues a write draft (13.9687ms)
+✖ Demo local preview has only the selection, no live draft and zero requests to Hevy (45.8938ms)
+✖ Review and cancel = 0 POST. Unconfirmed, changed, duplicate and unknown selection rejected (10.9328ms)
+✖ Concurrent confirm, repeat and page reload with identical body = 1 POST /v1/routines (4.9ms)
+✖ 403 free limit, scope denial, throttling, uncertain outcome and 401 stay distinct. No POST retries (6.7119ms)
+✖ Logged out and expired draft cannot write (7.6686ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 0
+ℹ fail 21
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 426.6294
+✖ failing tests:

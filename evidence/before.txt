@@ -1,0 +1,6 @@
+﻿before 1440 {"overflow":0,"firstReviewY":1085,"heatTarget":30,"trend":"99.2","red":4,"heat":20}
+before 768 {"overflow":0,"firstReviewY":1199,"heatTarget":30,"trend":"99.2","red":4,"heat":20}
+before 390 {"overflow":0,"firstReviewY":2320,"heatTarget":30,"trend":"99.2","red":4,"heat":20}
+before 320 {"overflow":0,"firstReviewY":2564,"heatTarget":30,"trend":"99.2","red":4,"heat":20}
+Before: visible payloads before confirmation = 0
+Page exceptions = 0, external requests = 0

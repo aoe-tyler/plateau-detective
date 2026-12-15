@@ -1,0 +1,101 @@
+2026-12-14T23:03:32.8476209+08:00 / npm.cmd run test:all / v22.20.0
+
+> plateau-detective@0.1.0 test:all
+> npm test && npm run test:browser
+
+
+> plateau-detective@0.1.0 test
+> node --test --test-reporter=spec test/*.test.mjs
+
+✔ OAuth default localhost and HTTPS-only non-loopback redirects (1.2554ms)
+✔ OAuth authorization, server exchange, session rotation, replay denial and logout (79.428ms)
+✔ OAuth wrong state, expired state and denial never exchange code (30.1892ms)
+✔ OAuth exchange failure sanitized, no signed-in session (11.492ms)
+✔ A browser with expired callback gets a clean recovery URL and 8-hour sessions expire (14.8599ms)
+✔ Concurrent pagination coalesces refresh and rotates once on each expiry (68.1235ms)
+✔ Early 401 on reads refreshes once. Failed refresh discards access (89.5645ms)
+✔ Rule coach reproduces three prescriptions, each with evidence, action and expected effect (64.9692ms)
+✔ Model can propose less volume without inventing weights or exercise IDs (25.9934ms)
+✔ Model only on explicit request, anonymised input and bounded choices. No Hevy writes (28.2336ms)
+✔ Unavailable, rejected and invalid model outputs fall back to usable rule coach (31.1307ms)
+✔ Invalid model reasons reject the whole response without mixing AI and rule items (59.0307ms)
+▶ Markdown list markers in a model reason reject the entire batch
+  ✔ "- Training data looks stable." (14.1513ms)
+  ✔ "* Training data looks stable." (11.2658ms)
+  ✔ "+ Training data looks stable." (6.4186ms)
+  ✔ "1. Training data looks stable." (8.2553ms)
+  ✔ "  - Training data looks stable." (11.2028ms)
+  ✔ "  * Training data looks stable." (9.4684ms)
+  ✔ "  + Training data looks stable." (7.1031ms)
+  ✔ "  1. Training data looks stable." (7.6133ms)
+✔ Markdown list markers in a model reason reject the entire batch (77.5711ms)
+✔ Model accepts plain reasons with numbers and hyphens (5.5269ms)
+✔ Model accepts a 160-character plain reason but no unrecognised prescription fields (7.5832ms)
+✔ Demo, live and fallback dashboards share top-level, lift, workout, set, trend and plan fields (113.2225ms)
+✔ Demo 36 workouts, W08 99.2 kg, W09–12 plateau, 48/32 and 112 primary sets (0.7118ms)
+✔ Week/day mapping uses the last 84 Shanghai dates, ignores warmups and duplicates (0.4414ms)
+✔ Missing week is unknown, single uses actual kg, 11 reps counts volume only (0.33ms)
+✔ Unrounded gains break a plateau. Empty weeks and zero upper-body sets stay finite (0.4577ms)
+✔ A switch to demo stops outstanding pagination before a late page can restore write access (27.2688ms)
+✔ Shanghai midnight moves a working set into the correct week (0.5896ms)
+✔ Assisted, missing templates and nonpositive weights do not produce e1RM prescriptions (0.2847ms)
+✔ Paged Hevy reads (10/10/100) include oldest in-range sets, exclude older history (16.0262ms)
+✔ Demo fallback with no configuration, empty history or invalid page never issues a write draft (32.9811ms)
+✔ Platform start, engine, PORT, 0.0.0.0 and canonical public redirect stay independent (7.3797ms)
+✔ GET and HEAD healthz accept platform probe hosts without cookies, OAuth, reads or model calls (39.8478ms)
+✔ Public proxy uses only configured HTTPS origin, Secure Lax cookies and safe redirects (17.6379ms)
+✔ Forwarded headers cannot change the localhost callback, cookie or request ID (6.5058ms)
+Captured redacted diagnostic {"requestId":"f5fc0e92-1b50-46b5-9917-2d5573cab798","stage":"model","category":"invalid_reason","status":502}
+✔ Correlated diagnostics distinguish model failures without fake tokens, request body or raw errors (157.1808ms)
+✔ Unexpected 500 has a fresh server ID and a closed diagnostic schema (15.612ms)
+✔ OAuth exchange, refresh, Hevy read and write errors log only safe stage, category and status (108.3001ms)
+✔ Demo local preview has only the selection, no live draft and zero requests to Hevy (76.2959ms)
+✔ Review and cancel = 0 POST. Unconfirmed, changed, duplicate and unknown selection rejected (38.1226ms)
+Approved 1 exercise. Concurrent + repeat + reload = 1 upstream POST
+✔ Concurrent confirm, repeat and page reload with identical body = 1 POST /v1/routines (59.7315ms)
+✔ 403 free limit, scope denial, throttling, uncertain outcome and 401 stay distinct. No POST retries (353.6684ms)
+✔ Logged out and expired draft cannot write (12.279ms)
+✔ Switching to demo revokes an unconfirmed live draft (6.7283ms)
+✔ Unknown write result stays locked after a new page and fresh draft (43.1717ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 47
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 971.9316
+
+> plateau-detective@0.1.0 test:browser
+> node test/browser.mjs
+
+after 1440 {"overflow":0,"firstReviewY":1203,"heatTarget":38,"trend":"99.2","red":4,"heat":20}
+after 768 {"overflow":0,"firstReviewY":1290,"heatTarget":38,"trend":"99.2","red":4,"heat":20}
+after 390 {"overflow":0,"firstReviewY":2519,"heatTarget":40,"trend":"99.2","red":4,"heat":20}
+after 320 {"overflow":0,"firstReviewY":2774,"heatTarget":40,"trend":"99.2","red":4,"heat":20}
+320px shortcut: Review button top after one tap = 606 px
+Offline demo: 5 lifts, 4 red diamonds, dashed line, 20 cells, 48/32, keyboard, hatch, dark OK
+Offline demo: preview 2 selected, cancel + Escape = 0 requests, receipt matches preview, edits clear it
+Page exceptions = 0, external requests = 0
+Fake live: review + cancel = 0 requests, double confirm = 1 POST /api/routines = 1 POST /v1/routines, exact selected payload
+Fake live → demo → live → logout OK
+Page exceptions = 0, external requests = 0
+Fake 403: actionable 4-routine limit, no false receipt, 1 POST
+Empty history → labelled demo with sync option OK
+Page exceptions = 0, external requests = 0
+Missing weeks, long custom names and no push/pull: 320 px, no overflow or invented values
+Page exceptions = 0, external requests = 0
+Three fake model reasons displayed separately from training evidence
+Fake AI: first load = 0 calls, explicit opt-in = 1, new plan clears approval and cannot write
+Page exceptions = 0, external requests = 0
+Fake model unavailable → live rule coach visible and usable
+Page exceptions = 0, external requests = 0
+Missing reason → labelled rule fallback, zero model reasons and zero account writes
+Page exceptions = 0, external requests = 0
+Loading indicator, direct demo shortcut, failed load and retry to demo OK
+Page exceptions = 0, external requests = 0
+No eligible weights: keeps muscle volume, no plateau or routine
+Page exceptions = 0, external requests = 0
+All 10 browser scenarios finished. Verified browser disconnect and HTTP server close for each.
+New Node/Chrome/cmd processes remaining: 0
+exit=0

@@ -1,0 +1,23 @@
+﻿✖ Model can propose less volume without inventing weights or exercise IDs (25.7784ms)
+✖ Model only on explicit request, anonymised input and bounded choices. No Hevy writes (31.3947ms)
+✖ Unavailable, rejected and invalid model outputs fall back to usable rule coach (31.5648ms)
+✖ Invalid model reasons reject the whole response without mixing AI and rule items (11.2119ms)
+✖ Model accepts a 160-character plain reason but no unrecognised prescription fields (18.1972ms)
+✖ Demo, live and fallback dashboards share top-level, lift, workout, set, trend and plan fields (120.5796ms)
+✖ Platform start, engine, PORT, 0.0.0.0 and canonical public redirect stay independent (13.3502ms)
+✖ GET and HEAD healthz accept platform probe hosts without cookies, OAuth, reads or model calls (52.2008ms)
+✖ Public proxy uses only configured HTTPS origin, Secure Lax cookies and safe redirects (18.5751ms)
+✖ Forwarded headers cannot change the localhost callback, cookie or request ID (6.598ms)
+✖ Correlated diagnostics distinguish model failures without fake tokens, request body or raw errors (101.212ms)
+✖ Unexpected 500 has a fresh server ID and a closed diagnostic schema (16.5068ms)
+✖ OAuth exchange, refresh, Hevy read and write errors log only safe stage, category and status (10.8089ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 24
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1027.4018
+✖ failing tests:
+✖ Model can propose less volume without inventing weights or exercise IDs (25.7784ms)
