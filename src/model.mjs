@@ -1,3 +1,46 @@
+import { createHmac, randomBytes } from 'node:crypto';
+import { isIP, SocketAddress } from 'node:net';
+
+const salt = randomBytes(32);
+const opaque = value => createHmac('sha256', salt).update(value).digest('base64url');
+
+// Tie an account to its OAuth grant, never to a session cookie or rotating access token.
+export function modelUser(id) {
+  const value = typeof id === 'string' ? id.trim() : Number.isSafeInteger(id) ? String(id) : '';
+  return value ? opaque('user:' + value) : 'unidentified';
+}
+
+function normalizeIP(address) {
+  if (typeof address !== 'string' || address.includes('%')) return;
+  const version = isIP(address);
+  if (!version) return;
+  const family = version === 6 ? 'ipv6' : 'ipv4';
+  return new SocketAddress({ address, family }).address.replace(/^::ffff:(?=\d+\.)/, '');
+}
+
+export function modelIP(req, secure) {
+  const peer = normalizeIP(req.socket.remoteAddress);
+  // Only the local cloudflared connector may supply the original HTTPS client address.
+  if (secure && (peer === '127.0.0.1' || peer === '::1') && req.headers['x-forwarded-proto'] === 'https') {
+    return normalizeIP(req.headers['cf-connecting-ip']) ?? peer;
+  }
+  return peer ?? 'unknown';
+}
+
+function limits(env) {
+  function limit(value, fallback) {
+    const raw = value?.trim();
+    if (!raw) return fallback;
+    // Invalid explicit values fail closed. Zero is also a deliberate off switch.
+    return /^\d+$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : 0;
+  }
+  return {
+    user: limit(env.MODEL_USER_DAILY_LIMIT, 10),
+    ip: limit(env.MODEL_IP_DAILY_LIMIT, 20),
+    global: limit(env.MODEL_GLOBAL_DAILY_LIMIT, 100),
+  };
+}
+
 // Keep legacy credentials tied to OpenAI. Only the server can choose a destination.
 export function modelSettings(env) {
   const key = env.MODEL_API_KEY?.trim();
@@ -28,31 +71,40 @@ export function modelSettings(env) {
   }
   if (!name) return {};
   url.pathname = url.pathname.replace(/\/+$/, '') + '/chat/completions';
-  return { modelEndpoint: url.href, model: name, modelKey: credential, modelProvider: provider };
+  return {
+    modelEndpoint: url.href, model: name, modelKey: credential, modelProvider: provider,
+    modelLimits: limits(env),
+  };
 }
 
-// Budget one running server. Count attempts before awaiting the provider, including failures.
-export function modelBudget(now) {
-  const sessions = new WeakMap();
+// Single server. Reserve all three allowances synchronously, including for cached demo results.
+export function modelBudget(now, cap = limits({})) {
+  const users = new Map(), ips = new Map();
   let day, used = 0, active = 0;
-  return async (session, call) => {
+  return async ({ user, ip = 'unknown' }, call, upstream = true) => {
     const time = now();
     const today = Math.floor((time + 8 * 3600_000) / 86400_000);
     if (today !== day) {
       day = today;
       used = 0;
+      users.clear();
+      ips.clear();
     }
-    if (active >= 2 || used >= 500) return { coachFallback: 'rate_limited' };
-    if (session) {
-      const previous = sessions.get(session);
-      const quota = previous?.day === day ? previous : { day, calls: 0, recent: [] };
-      quota.recent = quota.recent.filter(t => time - t < 60_000);
-      if (quota.calls >= 30 || quota.recent.length >= 3) return { coachFallback: 'rate_limited' };
-      quota.calls++;
-      quota.recent.push(time);
-      sessions.set(session, quota);
+    const ipKey = opaque('ip:' + ip);
+    const userKey = user ?? 'anonymous:' + ipKey;
+    const requests = ips.get(ipKey) ?? 0;
+    const quota = users.get(userKey) ?? { calls: 0, recent: [] };
+    if (used >= cap.global || requests >= cap.ip || quota.calls >= cap.user) {
+      return { coachFallback: 'daily_limit' };
     }
+    quota.recent = quota.recent.filter(t => time - t < 60_000);
+    if (quota.recent.length >= 3 || (upstream && active >= 2)) return { coachFallback: 'rate_limited' };
+    quota.calls++;
+    quota.recent.push(time);
+    users.set(userKey, quota);
+    ips.set(ipKey, requests + 1);
     used++;
+    if (!upstream) return call();
     active++;
     try {
       return await call();

@@ -189,28 +189,29 @@ async function choose(data, lifts, config, transport) {
 
 // The cache contains only the fixed synthetic example. Never share a live response.
 export function createCoach(config, transport, now) {
-  const withinBudget = modelBudget(now);
+  const withinBudget = modelBudget(now, config.modelLimits);
   let demoPending, demoCache;
 
-  function requestChoices(data, lifts, session) {
+  function requestChoices(data, lifts, identity) {
     const call = () => choose(data, lifts, config, transport);
-    if (data.mode !== 'demo') return withinBudget(session, call);
-    if (demoCache && demoCache.until > now()) return demoCache.result;
-    if (!demoPending) {
-      demoPending = withinBudget(session, call).then(result => {
+    if (data.mode !== 'demo') return withinBudget(identity, call);
+    if (demoCache && demoCache.until > now()) return withinBudget(identity, () => demoCache.result, false);
+    if (demoPending) return withinBudget(identity, () => demoPending, false);
+    return withinBudget(identity, () => {
+      demoPending = call().then(result => {
         if (result.choices) demoCache = { result, until: now() + 10 * 60_000 };
         return result;
       }).finally(() => { demoPending = null; });
-    }
-    return demoPending;
+      return demoPending;
+    });
   }
 
-  return async function coach(data, { ask = false, session } = {}) {
+  return async function coach(data, { ask = false, user, ip } = {}) {
     const lifts = candidates(data);
     let result = { coachFallback: ask ? (config.modelKey ? 'no_data' : 'unconfigured') : null };
     if (ask && config.modelKey && lifts.length) {
       try {
-        result = await requestChoices(data, lifts, session);
+        result = await requestChoices(data, lifts, { user, ip });
       } catch (error) {
         transportFailure('model', error);
         result = { coachFallback: error instanceof SyntaxError ? 'invalid_response' : 'unavailable' };

@@ -42,7 +42,7 @@ export async function fixture(options = {}) {
     secret = randomUUID(),
     modelKey = randomUUID();
   const sensitive = [secret, modelKey];
-  const env = { HEVY_REDIRECT_URI: redirectUri };
+  const env = { HEVY_REDIRECT_URI: redirectUri, ...options.limits };
   if (!options.unconfigured) Object.assign(env, { HEVY_CLIENT_ID: client, HEVY_CLIENT_SECRET: secret });
   if (options.model) {
     env[options.keyName ?? 'MODEL_API_KEY'] = modelKey;
@@ -85,7 +85,7 @@ export async function fixture(options = {}) {
         refresh_token: refresh,
         expires_in: 3600,
         token_type: 'Bearer',
-        user_id: 'private-user',
+        user_id: grant === 'refresh_token' ? undefined : options.userId ? options.userId() : 'private-user',
       });
     }
     if (url.href === (options.expectedEndpoint ?? 'https://api.deepseek.com/chat/completions')) {

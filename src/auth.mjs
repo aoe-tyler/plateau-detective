@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { modelSettings } from './model.mjs';
+import { modelSettings, modelUser } from './model.mjs';
 import {diagnose,transportFailure} from './diagnostics.mjs';
 
 const tokenEndpoint = 'https://hevy.com/api/token';
@@ -108,7 +108,7 @@ export function auth(config, transport, now) {
       diagnose(stage,'upstream_http',response.status);
       throw reconnect();
     }
-    const { access_token, refresh_token, expires_in } = (await response.json()) ?? {};
+    const { access_token, refresh_token, expires_in, user_id } = (await response.json()) ?? {};
     if (
       ![access_token, refresh_token].every((t) => typeof t === 'string' && t.length > 0) ||
       !Number.isFinite(expires_in) ||
@@ -117,7 +117,8 @@ export function auth(config, transport, now) {
       diagnose(stage,'invalid_response',502);
       throw reconnect();
     }
-    return { access: access_token, refresh: refresh_token, expires: now() + expires_in * 1000 };
+    const tokens = { access: access_token, refresh: refresh_token, expires: now() + expires_in * 1000 };
+    return { tokens, user: modelUser(user_id) };
     } catch(error) {
       if(!(error instanceof PublicError)) transportFailure(stage,error);
       throw reconnect();
@@ -143,10 +144,10 @@ export function auth(config, transport, now) {
       return '/?mode=demo&notice=' + (params.get('error') === 'access_denied' ? 'denied' : 'auth_error');
     }
     try {
-      const tokens = await exchange({ grant_type: 'authorization_code', code: params.get('code') });
+      const { tokens, user } = await exchange({ grant_type: 'authorization_code', code: params.get('code') });
       if (!sessions.has(s.id) || s.until <= now()) throw reconnect();
       discard(s);
-      issue(res, { tokens, submissions: new Map() }, 8 * 60 * minute);
+      issue(res, { tokens, user, submissions: new Map() }, 8 * 60 * minute);
       return '/?mode=live';
     } catch (error) {
       if(!(error instanceof PublicError)) diagnose('oauth.callback','unexpected',500);
@@ -164,7 +165,7 @@ export function auth(config, transport, now) {
     if (s.refreshing) return s.refreshing;
     if (s.tokens.expires > now() + 30000 && s.tokens.access !== rejected) return s.tokens.access;
     s.refreshing = exchange({ grant_type: 'refresh_token', refresh_token: s.tokens.refresh })
-      .then((tokens) => {
+      .then(({ tokens }) => {
         if (!sessions.has(s.id) || s.until <= now()) throw reconnect();
         s.tokens = tokens;
         return tokens.access;

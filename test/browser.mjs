@@ -213,6 +213,19 @@ await scenario(
     );
   }
 );
+await scenario({ model: () => modelAnswer(), limits: { MODEL_IP_DAILY_LIMIT: '1' } }, async ({ page, f }) => {
+  await page.goto(f.origin + '/?mode=demo');
+  await page.click('#ai-options summary');
+  await page.click('#ask');
+  await page.waitForSelector('.model-reason');
+  await page.click('#ask');
+  await page.waitForFunction(() => document.querySelector('#coach-state').textContent.includes('Daily AI limit'));
+  assert.match(await page.textContent('#coach-state'), /local rule coach.*midnight in Shanghai/);
+  assert.match(await page.textContent('#coach-source'), /Coach · Rules/);
+  assert.equal(await page.locator('.model-reason').count(), 0);
+  assert.equal(await page.locator('#plan-items input').count(), 3);
+  assert.equal(f.log.models.length, 1);
+});
 await scenario({ model: () => new Response('', { status: 503 }) }, async ({ page, f, login }) => {
   await login();
   await page.click('#ai-options summary');

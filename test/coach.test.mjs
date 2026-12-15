@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { request } from 'node:http';
 import { using, modelAnswer, modelDecisions } from './fixture.mjs';
 
 test('Rule coach reproduces three prescriptions, each with evidence, action and expected effect', async (t) => {
@@ -254,4 +255,103 @@ test('live quota falls back to rules and keeps the draft usable', async t => {
   const retry=await f.call('/api/coach',{mode:'live',draftId:data.draftId});
   assert.equal(retry.data.coach,'model');
   assert.equal(f.log.writes.length,0);
+});
+
+test('anonymous demo cannot bypass quotas via a cache hit, body fields, or later login', async t => {
+  const f = await using(t, { model: () => modelAnswer(), limits: { MODEL_IP_DAILY_LIMIT: '1' } });
+  const rules = (await f.call('/api/dashboard?mode=demo')).data.plan;
+  const ask = () => f.call('/api/coach', { mode:'demo', ip:'192.0.2.5', user:'ignored' });
+  assert.equal((await f.call('/api/coach', { mode:'demo' })).data.coach, 'model');
+  for (const login of [false, true]) {
+    if (login) await f.login();
+    const {data, status} = await ask();
+    assert.equal(status, 200);
+    assert.equal(data.coachFallback, 'daily_limit');
+    assert.equal(data.coach, 'rules');
+    assert.deepEqual(data.plan, rules);
+  }
+  assert.equal(f.log.models.length, 1);
+});
+
+test('live account daily quota survives refresh, mode changes and new sessions', async t => {
+  let id = 'private-alice';
+  const f = await using(t, {
+    model: () => modelAnswer(modelDecisions.slice(0, 2)), userId: () => id,
+    limits: { MODEL_USER_DAILY_LIMIT: '1' },
+  });
+  async function live(expected) {
+    const {data: view} = await f.call('/api/dashboard?mode=live');
+    const response = await f.call('/api/coach', {mode:'live', draftId:view.draftId});
+    assert.equal(response.status, 200);
+    assert.equal(response.data.coach, expected);
+    assert.ok(response.data.draftId);
+    if (expected === 'rules') {
+      assert.equal(response.data.coachFallback, 'daily_limit');
+      assert.deepEqual(response.data.plan, view.plan);
+    }
+    assert.doesNotMatch(response.raw + JSON.stringify(f.log), /private-alice|private-bob|127\.0\.0\.1/);
+  }
+  await f.login();
+  await live('model');
+  f.tick(3600_000);
+  await live('rules');
+  assert.ok(f.log.grants.includes('refresh_token'));
+  assert.equal((await f.call('/api/coach', {mode:'demo'})).data.coachFallback, 'daily_limit');
+  await f.login();
+  await live('rules');
+  id = 'private-bob';
+  await f.login();
+  await live('model');
+  assert.equal(f.log.models.length, 2);
+  assert.equal(f.log.writes.length, 0);
+});
+
+test('anonymous user and global limits apply on day one, reset at Shanghai midnight', async t => {
+  for (const name of ['MODEL_USER_DAILY_LIMIT', 'MODEL_GLOBAL_DAILY_LIMIT']) {
+    const f = await using(t, { model: () => modelAnswer(), limits: { [name]: '1' } });
+    const ask = async () => (await f.call('/api/coach', { mode:'demo' })).data;
+    assert.equal((await ask()).coach, 'model');
+    f.tick(12 * 3600_000 - 1);
+    assert.equal((await ask()).coachFallback, 'daily_limit');
+    assert.equal(f.log.models.length, 1);
+    f.tick(1);
+    assert.equal((await ask()).coach, 'model');
+    assert.equal(f.log.models.length, 2);
+  }
+});
+
+test('disabled or invalid limits block provider calls without disabling the local plan', async t => {
+  for (const cap of ['0', 'malformed']) {
+    const f = await using(t, { model: () => modelAnswer(), limits: { MODEL_GLOBAL_DAILY_LIMIT: cap } });
+    const {data} = await f.call('/api/coach', {mode:'demo'});
+    assert.equal(data.coachFallback, 'daily_limit');
+    assert.equal(data.plan.length, 3);
+    assert.equal(f.log.models.length, 0);
+  }
+});
+
+test('anonymous HTTPS clients share the global cap while keeping their own IP allowance', async t => {
+  const origin = 'https://plateau.example.org';
+  const f = await using(t, {
+    redirectUri: origin + '/oauth/callback', model: () => modelAnswer(),
+    limits: { MODEL_IP_DAILY_LIMIT: '1', MODEL_GLOBAL_DAILY_LIMIT: '2' },
+  });
+  const ask = (ip, forwarded) => new Promise((resolve, reject) => {
+    const req = request(f.origin + '/api/coach', { method: 'POST', headers: {
+      origin, host: new URL(origin).host, 'content-type': 'application/json',
+      'x-forwarded-proto': 'https', 'cf-connecting-ip': ip, 'x-forwarded-for': forwarded,
+    } }, res => {
+      let raw = '';
+      res.on('data', chunk => { raw += chunk; });
+      res.on('end', () => resolve(JSON.parse(raw)));
+    });
+    req.on('error', reject);
+    req.end(JSON.stringify({ mode: 'demo' }));
+  });
+  assert.equal((await ask('192.0.2.1', '192.0.2.2')).coach, 'model');
+  assert.equal((await ask('::ffff:192.0.2.1', '192.0.2.3')).coachFallback, 'daily_limit');
+  assert.equal((await ask('192.0.2.2', '192.0.2.3')).coach, 'model');
+  assert.equal((await ask('192.0.2.3', '192.0.2.4')).coachFallback, 'daily_limit');
+  assert.equal(f.log.models.length, 1);
+  assert.doesNotMatch(JSON.stringify(f.log), /192\.0\.2\./);
 });

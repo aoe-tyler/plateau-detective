@@ -253,8 +253,10 @@ function setupCase(view) {
       $('coach-state').textContent =
         view.coach === 'model'
           ? 'AI suggestions ready. Review the new selection below.'
+          : view.coachFallback === 'daily_limit'
+          ? 'Daily AI limit reached. Showing the local rule coach. Limits reset at midnight in Shanghai.'
           : view.coachFallback === 'rate_limited'
-          ? 'AI request limit reached. Showing the local rule coach.'
+          ? 'Too many AI requests right now. Showing the local rule coach. Try again in a minute.'
           : view.coachFallback==='invalid_response'
           ? 'The AI response was incomplete or invalid. Showing the local rule coach.'
           : 'AI is unavailable. Showing the local rule coach.';

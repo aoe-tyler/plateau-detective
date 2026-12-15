@@ -38,6 +38,9 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 | `MODEL_NAME` | 默认 `deepseek-flash`。使用其他兼容网关时显式指定模型 |
 | `MODEL_API_KEY` | 可选，只配置在服务端。它会发给上方指定的服务商，切换服务商时同步更换 |
 | `DEEPSEEK_API_KEY` | 只使用 DeepSeek 官方接口时，可单独设置此项，避免把密钥发送给自定义网关 |
+| `MODEL_USER_DAILY_LIMIT` | 单个 Hevy 账号每日 AI 请求上限，默认 10。匿名 Demo 按来源 IP 分配访客额度 |
+| `MODEL_IP_DAILY_LIMIT` | 同一来源 IP 的访客和账号合计每日上限，默认 20 |
+| `MODEL_GLOBAL_DAILY_LIMIT` | 单实例全站每日上限，默认 100 |
 
 模板保持空白。`.gitignore` 已忽略本地配置。请勿在聊天、命令行参数、录屏、提交记录或日志中放入凭据。修改后重启。两个 Hevy 变量都存在时首页出现 **Connect Hevy**。先看权限说明，再跳转到 Hevy 同意授权。回到页面会加载真人数据，已连接时用 **Try demo** 与 **Load my Hevy data** 切换。无工作组或读失败时会显示有原因说明的 demo。切回 demo、重新加载历史或重新生成建议都会让旧草稿失效。
 
@@ -59,7 +62,9 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 - 默认使用 [DeepSeek Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/)。按 [JSON Output 指南](https://api-docs.deepseek.com/guides/json_mode/) 请求 `json_object`，提示词提供格式示例。关闭思考模式，最多输出 500 tokens。自定义兼容网关也使用 JSON 模式，不附带 DeepSeek 专属参数。
 - 仅保留旧版 `OPENAI_API_KEY` 和可选 `OPENAI_MODEL` 时，沿用 OpenAI 官方端点、严格 JSON Schema 及 `store: false`。供应商专用密钥只用于对应官方域名。新通用变量优先。未配置、无效地址或无匹配凭据时，页面保留规则版。
 - 每次最多三个动作。服务端校验返回数量和字段，`choice` 只允许 `reduce`、`repeat`、`trim`，`reason` 只允许最长 160 字符的纯文本。空白、截断、拒答、任一项不合格、超时（8 秒）或上游错误均整批回退规则，不自动重试。页面分别标注服务商、训练证据与模型理由。重量、组次始终由服务端计算，理由不进入 Hevy 计划，保存仍需本人预览确认。
-- 单进程最多并发两次模型请求，每个上海自然日最多 500 次。已登录会话另限每分钟 3 次、每日 30 次。上游失败也计入次数，触发限制后返回规则版。匿名 Demo 受全站上限保护。固定 Demo 合并同时请求并缓存成功结果 10 分钟，真人结果不跨会话复用。内存计数随重启清零，仍需设置供应商侧费用控制。
+- 三项日限额均按上海时间零点重置。留空取默认值，填写非负十进制安全整数。任一项为 0 或格式无效时只返回规则版。每个账号或匿名访客每 60 秒最多 3 次，每个进程最多并发两次上游请求。超限后页面说明原因并显示规则计划。
+- 每次获准的 AI 请求都计入三项日限额，包括上游失败、固定 Demo 的并发合并及 10 分钟内命中成功缓存的请求。被限流、无配置、无可分析动作和普通页面加载不计。真人结果不复用。计数在单进程内存中，重启会清零，多实例不共享，仍需设置供应商侧费用控制。
+- 从 OAuth 返回的 `user_id` 生成进程内的不可逆标识。重新登录、刷新令牌和切换 Demo 共用账号额度，未返回标识的已登录用户共享保守额度。IP 也只以带密钥的摘要计数。仅在 HTTPS 站点经本机回环代理且 `X-Forwarded-Proto` 为 `https` 时采用单个有效的 `CF-Connecting-IP`，其他情况使用直连地址。部署时应确保本机代理由 cloudflared 管理并覆盖此请求头，其他代理后的访客可能共用同一额度。
 - 开通真人数据处理前，按 [Hevy 开发者条款](https://developers.hevy.com/terms) 核实 AI 处理的批准范围、供应商协议、保留期限及告知同意。请勿把供应商专属的数据保留承诺套用到其他服务商。
 
 ## 免费部署

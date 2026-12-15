@@ -4,6 +4,7 @@ import { hevy } from './hevy.mjs';
 import { demo } from './demo.mjs';
 import { analyse } from './analysis.mjs';
 import { createCoach } from './coach.mjs';
+import { modelIP } from './model.mjs';
 import { confirm, getDraft, saveDraft } from './approval.mjs';
 import {withDiagnostics,diagnose} from './diagnostics.mjs';
 
@@ -122,7 +123,7 @@ export function createApp({ env = {}, transport = fetch, now = Date.now, log=con
       const path = url.pathname;
       if(config.secure) {
         // The deployment terminates TLS at the edge. Origin and cookie policy come only from
-        // configuration. Forwarded headers can only trigger an upgrade or a rejection.
+        // configuration. A local connector can also supply an IP for the AI quota.
         const proto=req.headers['x-forwarded-proto'];
         if(proto!==undefined && proto!=='https' && proto!=='http')
           throw new PublicError(400,'Invalid proxy protocol.');
@@ -179,12 +180,13 @@ export function createApp({ env = {}, transport = fetch, now = Date.now, log=con
         }
         if (path === '/api/coach') {
           stage='model';
+          const request = { ask: true, user: s?.user, ip: modelIP(req, config.secure) };
           if (input.mode === 'demo')
-            return json(res, 200, {...await coach(demoReport, { ask: true, session: s }),draftId:null});
+            return json(res, 200, {...await coach(demoReport, request),draftId:null});
           if (input.mode !== 'live') throw new PublicError(400, 'Choose a data source.');
           const draft = getDraft(s, input.draftId, now);
           if (draft.claimed) throw new PublicError(409, 'Reload to start a new session plan.');
-          const result = await coach(draft.data, { ask: true, session: s });
+          const result = await coach(draft.data, request);
           if (getDraft(s, input.draftId, now).claimed)
             throw new PublicError(409, 'The routine was already submitted.');
           const draftId = saveDraft(s, draft.data, result.plan, now);
