@@ -44,8 +44,8 @@ test('Privacy notice is public, linked before OAuth, and does not contact upstre
   assert.equal(privacy.headers['set-cookie'], undefined);
   assert.match(privacy.body, /Privacy \/ AI data/);
   assert.match(privacy.body, /does not persist your training data to disk or a database/);
-  assert.match(privacy.body, /synthetic\s+training summary/);
-  assert.match(privacy.body, /No connected Hevy\s+training data or account details are sent/);
+  assert.match(privacy.body, /synthetic Demo data/);
+  assert.match(privacy.body, /Connected Hevy data is not sent to any AI provider/);
   assert.match(privacy.body, /Apps and AI plugins/);
   const home = await viaProxy(f, '/', headers);
   assert.match(home.body, /<footer[^>]*>[\s\S]*?<a href="\/privacy">Privacy \/ AI data<\/a>[\s\S]*?<\/footer>/);

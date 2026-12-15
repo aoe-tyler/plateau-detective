@@ -85,10 +85,11 @@ function prescription(data, lift, choice) {
 
 function completionOptions(provider) {
   if (provider !== 'OpenAI') {
-    // DeepSeek Chat Completions documents JSON mode, without a schema guarantee.
+    // Both compatible providers require local validation of the JSON object.
     return {
       response_format: { type: 'json_object' },
       max_tokens: 500,
+      ...(provider === 'Qwen' ? { enable_thinking: false } : {}),
       ...(provider === 'DeepSeek' ? { thinking: { type: 'disabled' } } : {}),
     };
   }
@@ -194,6 +195,7 @@ export function createCoach(config, transport, now) {
 
   function requestChoices(data, lifts, identity) {
     const call = () => choose(data, lifts, config, transport);
+    if (data.mode !== 'demo') return withinBudget(identity, call);
     if (demoCache && demoCache.until > now()) return withinBudget(identity, () => demoCache.result, false);
     if (demoPending) return withinBudget(identity, () => demoPending, false);
     return withinBudget(identity, () => {
@@ -207,11 +209,10 @@ export function createCoach(config, transport, now) {
 
   return async function coach(data, { ask = false, user, ip } = {}) {
     const lifts = candidates(data);
-    // Do not send connected Hevy data until the provider's retention and no-reuse terms are verified.
-    const isDemo = data.mode === 'demo';
-    const fallbackReason = !isDemo ? 'demo_only' : config.modelKey ? 'no_data' : 'unconfigured';
+    const allowed = data.mode === 'demo' || (config.modelProvider === 'Qwen' && Boolean(config.modelLiveRetention));
+    const fallbackReason = !allowed ? 'demo_only' : config.modelKey ? 'no_data' : 'unconfigured';
     let result = { coachFallback: ask ? fallbackReason : null };
-    if (ask && isDemo && config.modelKey && lifts.length) {
+    if (ask && allowed && config.modelKey && lifts.length) {
       try {
         result = await requestChoices(data, lifts, { user, ip });
       } catch (error) {

@@ -43,9 +43,24 @@ function limits(env) {
 
 // Keep legacy credentials tied to OpenAI. Only the server can choose a destination.
 export function modelSettings(env) {
+  // A workspace key is never used with a different provider, even on misconfiguration.
+  if (env.QWEN_API_KEY || env.QWEN_BASE_URL || env.QWEN_MODEL) {
+    const base = env.QWEN_BASE_URL?.trim();
+    const key = env.QWEN_API_KEY?.trim();
+    const name = env.QWEN_MODEL?.trim() || 'qwen-plus';
+    if (!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cn-beijing\.maas\.aliyuncs\.com\/compatible-mode\/v1$/.test(base ?? '') ||
+        !/^sk-ws-[A-Za-z0-9_-]{12,154}$/.test(key ?? '') || !/^qwen-[a-z0-9][a-z0-9.-]{0,69}$/.test(name)) return {};
+    const retention = env.QWEN_HEVY_RETENTION?.trim();
+    const modelLiveRetention = env.QWEN_HEVY_APPROVED === 'true' && retention && /^[ -~]{5,240}$/.test(retention) ? retention : null;
+    return {
+      modelEndpoint: base + '/chat/completions', model: name, modelKey: key, modelProvider: 'Qwen',
+      modelLiveRetention, modelLimits: limits(env),
+    };
+  }
   const key = env.MODEL_API_KEY?.trim();
   const base = env.MODEL_BASE_URL?.trim();
   const model = env.MODEL_NAME?.trim();
+  if (/^sk-ws-/.test(key ?? '')) return {};
   const deepseekKey = env.DEEPSEEK_API_KEY?.trim();
   const openaiKey = env.OPENAI_API_KEY?.trim();
   const legacy = !key && !base && !model && !deepseekKey && openaiKey;

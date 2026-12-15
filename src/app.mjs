@@ -18,6 +18,7 @@ const assets = new Map([
 ]);
 const mime = { html: 'text/html', css: 'text/css', mjs: 'text/javascript' };
 const demoReport = { mode: 'demo', ...demo, ...analyse(demo) };
+const htmlText = text => text.replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
 const defaultIssue = 'Could not complete this request. Please reload and try again.';
 
 function json(res, status, data) {
@@ -92,7 +93,7 @@ export function createApp({ env = {}, transport = fetch, now = Date.now, log=con
     const result = await coach(data);
     if (data.mode === 'live' && signal.aborted) return report(s, false);
     const draftId = data.mode === 'live' ? saveDraft(s, data, result.plan, now) : null;
-    const modelAvailable = data.mode === 'demo' && Boolean(config.modelKey);
+    const modelAvailable = Boolean(config.modelKey && (data.mode === 'demo' || config.modelLiveRetention));
     return {
       ...data,
       ...result,
@@ -102,6 +103,7 @@ export function createApp({ env = {}, transport = fetch, now = Date.now, log=con
       configured: config.configured,
       modelAvailable,
       modelProvider: modelAvailable ? config.modelProvider : null,
+      modelLiveRetention: config.modelLiveRetention ?? null,
     };
   }
 
@@ -141,7 +143,18 @@ export function createApp({ env = {}, transport = fetch, now = Date.now, log=con
       if (req.method === 'GET' && assets.has(path)) {
         stage='static';
         const file = assets.get(path);
-        const content = await readFile(new URL('../public/' + file, import.meta.url));
+        let content = await readFile(new URL('../public/' + file, import.meta.url));
+        if (path === '/privacy') {
+          const disclosure = config.modelLiveRetention
+            ? 'Connected Hevy summaries are sent only when you ask for AI. Provider retention: ' + config.modelLiveRetention
+            : 'Connected Hevy data is not sent to any AI provider. External AI is currently available only for synthetic Demo data.';
+          const provider = config.modelKey ? (config.modelProvider === 'Qwen' ? 'Alibaba Cloud Model Studio (Qwen), Beijing region' : config.modelProvider) : 'None (AI is not configured)';
+          const policy = config.modelProvider === 'Qwen' ? '' : ' hidden';
+          content = content.toString()
+            .replace('<!-- AI_SHARING_STATUS -->', () => htmlText(disclosure))
+            .replace('<!-- AI_PROVIDER -->', () => htmlText(provider))
+            .replace(' id="qwen-policy"', ' id="qwen-policy"' + policy);
+        }
         res.writeHead(200, { 'Content-Type': mime[file.split('.').pop()] + '; charset=utf-8' });
         return res.end(content);
       }
@@ -188,6 +201,8 @@ export function createApp({ env = {}, transport = fetch, now = Date.now, log=con
           if (input.mode !== 'live') throw new PublicError(400, 'Choose a data source.');
           const draft = getDraft(s, input.draftId, now);
           if (draft.claimed) throw new PublicError(409, 'Reload to start a new session plan.');
+          if (config.modelLiveRetention && input.shareWithQwen !== true)
+            throw new PublicError(400, 'Confirm sharing your summary with Qwen before asking for AI.');
           const result = await coach(draft.data, request);
           if (getDraft(s, input.draftId, now).claimed)
             throw new PublicError(409, 'The routine was already submitted.');

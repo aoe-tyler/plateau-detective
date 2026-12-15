@@ -201,9 +201,10 @@
             <details id="ai-options" hidden>
               <summary>Ask AI for a second opinion</summary>
               <p>
-                <span id="ai-provider"></span> receives only synthetic movement categories, estimated
-                strength, top sets, plateau flags and push/pull totals when you ask. No connected Hevy
-                data is sent. A new proposal clears your selections. <a href="/privacy">Privacy / AI data</a>.
+                <span id="ai-provider"></span> receives <span id="ai-summary-kind">synthetic Demo</span>
+                movement categories, estimated strength, top sets, plateau flags and push/pull totals only
+                when you ask. Names, notes and account details are not sent. <span id="ai-live-retention"></span>
+                A new proposal clears your selections. <a href="/privacy">Privacy / AI data</a>.
               </p>
               <button id="ask" class="subtle">Send summary for AI review</button>
             </details>
@@ -272,7 +273,7 @@
       </p>
       <p>
         Login stays on Hevy. This server keeps your session in memory for up to 8 hours and your draft for
-        15 minutes. Connected training is analyzed using local rules, not sent to an AI provider.
+        15 minutes. <span id="connection-ai">Connecting does not send data to an AI provider.</span>
         <a href="/privacy">Privacy / AI data</a>.
       </p>
       <div class="plan-actions">

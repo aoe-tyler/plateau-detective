@@ -34,6 +34,10 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 | `HEVY_CLIENT_ID` | 真实 OAuth 联调必填 |
 | `HEVY_CLIENT_SECRET` | 真实 OAuth 联调必填，仅在服务端读取 |
 | `HEVY_REDIRECT_URI` | 回调不同于默认值时填写，使用独立路径，不带查询或片段 |
+| `QWEN_API_KEY` | 百炼通用业务空间密钥（`sk-ws-`，不使用 Token Plan 或 Coding Plan）；配置任一 Qwen 连接变量时不会退回其他供应商 |
+| `QWEN_BASE_URL` | 必须是 `https://{workspace}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` |
+| `QWEN_MODEL` | 默认 `qwen-plus`；可显式选同一业务空间支持的 Qwen JSON 模式模型 |
+| `QWEN_HEVY_APPROVED` / `QWEN_HEVY_RETENTION` | 仅在 Hevy 批准、核实适用的禁止复用与 API 留存约定后设置；值分别为 `true` 和公开展示的英文留存说明。默认关闭真人 AI |
 | `MODEL_BASE_URL` | 可选，默认 `https://api.deepseek.com`。使用 HTTPS 基址，可带路径前缀，末尾自动追加 `/chat/completions`。不带账号、密码、查询或片段 |
 | `MODEL_NAME` | 默认 `deepseek-flash`。使用其他兼容网关时显式指定模型 |
 | `MODEL_API_KEY` | 可选，只配置在服务端。它会发给上方指定的服务商，切换服务商时同步更换 |
@@ -53,7 +57,7 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 - 按上海日期取含当天的最近 84 天，由早到晚每 7 天一组。窗口每天移动。依据公开分页契约逐页读到末页，仅将窗口内的训练送入分析。大账号首读可能较慢。切到 demo 或登出可中止读取。
 - normal、failure、dropset 各计一个工作组，主肌群记一次。只给 weight_reps 正重量、1–10 次组估算 e1RM。单次使用实际重量，其余用 Epley。取每周最佳未舍入数值，W09–12 逐周都有数据且峰值未超过 W08 才标红。W08–12 任一周缺失显示数据不足。缺少 W12 合格组的动作不推荐写入。
 - 推拉按主肌群近似。胸、肩、肱三头计推，上背、背阔、斜方、肱二头计拉。按部分英文动作名纠正硬拉、深蹲、反向飞鸟等。自定义动作和非英文命名可能需要复核。
-- `POST /api/coach` 由用户主动触发。初次加载只使用本地规则。仅合成 Demo 可发送动作类别、W08 基准、近四周峰值、最新最佳组、停滞标记及两期推拉组数；真人训练不会发送给模型。公开隐私说明在 `/privacy`，首页和授权前均有入口。
+- `POST /api/coach` 由用户主动触发。初次加载只使用本地规则。发送的仅是动作类别、W08 基准、近四周峰值、最新最佳组、停滞标记及两期推拉组数；真人数据在默认配置下不会发送给模型。公开隐私说明在 `/privacy`，首页和授权前均有入口。
 - `POST /api/routines` 只接受有效本人会话、未过期草稿、明确确认、勾选 ID 和匹配的预览体。服务端从提案重建请求，实际发送到 Hevy 的只有 routine。单会话内同一内容去重，明确拒绝后需重新预览。去重记录随进程或会话结束而清除。写入超时、断网、5xx 都按结果未知处理。
 - 每个请求由服务端生成独立的 `X-Request-Id`。诊断仅向标准错误输出 JSON 的 `requestId`、`stage`、`category`、`status` 四项。状态码指问题发生的环节，例如模型返回 429 时客户端仍可能得到 200 和规则方案。不会记录 URL、请求体、原始异常、凭据或令牌。
 
@@ -63,9 +67,9 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 - 仅保留旧版 `OPENAI_API_KEY` 和可选 `OPENAI_MODEL` 时，沿用 OpenAI 官方端点、严格 JSON Schema 及 `store: false`。供应商专用密钥只用于对应官方域名。新通用变量优先。未配置、无效地址或无匹配凭据时，页面保留规则版。
 - 每次最多三个动作。服务端校验返回数量和字段，`choice` 只允许 `reduce`、`repeat`、`trim`，`reason` 只允许最长 160 字符的纯文本。空白、截断、拒答、任一项不合格、超时（8 秒）或上游错误均整批回退规则，不自动重试。页面分别标注服务商、训练证据与模型理由。重量、组次始终由服务端计算，理由不进入 Hevy 计划，保存仍需本人预览确认。
 - 三项日限额均按上海时间零点重置。留空取默认值，填写非负十进制安全整数。任一项为 0 或格式无效时只返回规则版。每个账号或匿名访客每 60 秒最多 3 次，每个进程最多并发两次上游请求。超限后页面说明原因并显示规则计划。
-- 每次获准的 AI 请求都计入三项日限额，包括上游失败、固定 Demo 的并发合并及 10 分钟内命中成功缓存的请求。被限流、无配置、无可分析动作和普通页面加载不计。真人训练不会调用模型。计数在单进程内存中，重启会清零，多实例不共享，仍需设置供应商侧费用控制。
+- 每次获准的 AI 请求都计入三项日限额，包括上游失败、固定 Demo 的并发合并及 10 分钟内命中成功缓存的请求。被限流、无配置、无可分析动作和普通页面加载不计。真人 AI 结果不缓存。计数在单进程内存中，重启会清零，多实例不共享，仍需设置供应商侧费用控制。
 - 从 OAuth 返回的 `user_id` 生成进程内的不可逆标识。重新登录、刷新令牌和切换 Demo 共用账号额度，未返回标识的已登录用户共享保守额度。IP 也只以带密钥的摘要计数。仅在 HTTPS 站点经本机回环代理且 `X-Forwarded-Proto` 为 `https` 时采用单个有效的 `CF-Connecting-IP`，其他情况使用直连地址。部署时应确保本机代理由 cloudflared 管理并覆盖此请求头，其他代理后的访客可能共用同一额度。
-- 真人训练的 AI 调用在服务端关闭，不受模型密钥配置影响。重新开放前，按 [Hevy 开发者条款](https://developers.hevy.com/terms) 核实批准范围、合法处理依据和告知同意，确认供应商的 API 留存期限并以书面协议禁止训练和其他复用，同时更新 `/privacy` 和实际隐私联系渠道。
+- Qwen 使用百炼 OpenAI 兼容的 Chat Completions 接口，`json_object` 且 `enable_thinking: false`。真人 AI 只能用 Qwen 且默认关闭；开启前按 [Hevy 开发者条款](https://developers.hevy.com/terms) 核实批准范围、合法处理依据和告知同意，确认供应商的 API 留存期限并以书面协议禁止训练和其他复用，同时补上实际隐私联系渠道。
 
 ## 免费部署
 

@@ -40,7 +40,7 @@ export async function fixture(options = {}) {
   const redirectUri = options.redirectUri ?? origin + '/oauth/callback';
   const client = randomUUID(),
     secret = randomUUID(),
-    modelKey = randomUUID();
+    modelKey = options.keyName === 'QWEN_API_KEY' ? 'sk-ws-' + randomUUID() : randomUUID();
   const sensitive = [secret, modelKey];
   const env = { HEVY_REDIRECT_URI: redirectUri, ...options.limits };
   if (!options.unconfigured) Object.assign(env, { HEVY_CLIENT_ID: client, HEVY_CLIENT_SECRET: secret });

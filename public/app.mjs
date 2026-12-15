@@ -34,6 +34,9 @@ function account(view, live) {
   $('mode').textContent = live ? 'My Hevy' : 'Demo mode';
   $('account').hidden = !view.configured;
   $('connect').hidden = view.connected;
+  if (view.modelLiveRetention) {
+    $('connection-ai').textContent = 'Connecting does not send data to AI. If you later choose AI, Alibaba Cloud Model Studio (Qwen) receives a training summary. Retention: ' + view.modelLiveRetention;
+  }
   if (view.modelAvailable) {
     const provider = view.modelProvider;
     $('ai-provider').textContent = provider;
@@ -77,7 +80,9 @@ function setupCase(view) {
     : 'Hevy Labs · Synthetic training data · Simulation only';
   $('layout').hidden = false;
   const selectLift = charts(view);
-  $('ai-demo-only').hidden = !live;
+  $('ai-demo-only').hidden = !live || view.modelAvailable;
+  $('ai-summary-kind').textContent = live ? 'your training summary:' : 'synthetic Demo';
+  $('ai-live-retention').textContent = live && view.modelLiveRetention ? 'Provider retention: ' + view.modelLiveRetention : '';
 
   function renderCoach() {
     const model = view.coach === 'model';
@@ -244,7 +249,10 @@ function setupCase(view) {
     lock(true);
     $('coach-state').textContent = 'Checking your training summary…';
     try {
-      const response = await request('/api/coach', { mode: view.mode, draftId: view.draftId });
+      const response = await request('/api/coach', {
+        mode: view.mode, draftId: view.draftId,
+        ...(live && view.modelProvider === 'Qwen' ? { shareWithQwen: true } : {}),
+      });
       Object.assign(view, response);
       renderCoach();
       $('coach-state').textContent =
