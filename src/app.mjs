@@ -3,7 +3,7 @@ import { auth, settings, PublicError } from './auth.mjs';
 import { hevy } from './hevy.mjs';
 import { demo } from './demo.mjs';
 import { analyse } from './analysis.mjs';
-import { coach } from './coach.mjs';
+import { createCoach } from './coach.mjs';
 import { confirm, getDraft, saveDraft } from './approval.mjs';
 import {withDiagnostics,diagnose} from './diagnostics.mjs';
 
@@ -49,6 +49,7 @@ export function createApp({ env = {}, transport = fetch, now = Date.now, log=con
   const localRedirect = (res, path) => redirect(res,config.secure ? config.origin+path : path);
   const sessions = auth(config, transport, now);
   const api = hevy(sessions, transport);
+  const coach = createCoach(config, transport, now);
   async function dashboard(s, live) {
     // Share one live read across tabs. Leaving live mode retires pending reads and approvals.
     if (live && s?.pending) return s.pending.promise;
@@ -86,7 +87,7 @@ export function createApp({ env = {}, transport = fetch, now = Date.now, log=con
       notice = config.configured
         ? 'Connect Hevy to load your history.'
         : 'Hevy is not configured here. You can explore this demo offline.';
-    const result = await coach(data, config, transport);
+    const result = await coach(data);
     if (data.mode === 'live' && signal.aborted) return report(s, false);
     const draftId = data.mode === 'live' ? saveDraft(s, data, result.plan, now) : null;
     return {
@@ -97,6 +98,7 @@ export function createApp({ env = {}, transport = fetch, now = Date.now, log=con
       connected: Boolean(s?.tokens),
       configured: config.configured,
       modelAvailable: Boolean(config.modelKey),
+      modelProvider: config.modelKey ? config.modelProvider : null,
     };
   }
 
@@ -178,11 +180,11 @@ export function createApp({ env = {}, transport = fetch, now = Date.now, log=con
         if (path === '/api/coach') {
           stage='model';
           if (input.mode === 'demo')
-            return json(res, 200, {...await coach(demoReport, config, transport, true),draftId:null});
+            return json(res, 200, {...await coach(demoReport, { ask: true, session: s }),draftId:null});
           if (input.mode !== 'live') throw new PublicError(400, 'Choose a data source.');
           const draft = getDraft(s, input.draftId, now);
           if (draft.claimed) throw new PublicError(409, 'Reload to start a new session plan.');
-          const result = await coach(draft.data, config, transport, true);
+          const result = await coach(draft.data, { ask: true, session: s });
           if (getDraft(s, input.draftId, now).claimed)
             throw new PublicError(409, 'The routine was already submitted.');
           const draftId = saveDraft(s, draft.data, result.plan, now);

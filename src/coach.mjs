@@ -1,6 +1,6 @@
 import {diagnose,transportFailure} from './diagnostics.mjs';
+import { modelBudget } from './model.mjs';
 
-const endpoint = 'https://api.openai.com/v1/chat/completions';
 const actions = ['reduce','repeat','trim'];
 const reasonLimit = 160;
 
@@ -83,6 +83,46 @@ function prescription(data, lift, choice) {
   return { lift: lift.id, sets, reps: target, weight, evidence, action, effect };
 }
 
+function completionOptions(provider) {
+  if (provider !== 'OpenAI') {
+    // DeepSeek Chat Completions documents JSON mode, without a schema guarantee.
+    return {
+      response_format: { type: 'json_object' },
+      max_tokens: 500,
+      ...(provider === 'DeepSeek' ? { thinking: { type: 'disabled' } } : {}),
+    };
+  }
+  return {
+    store: false,
+    response_format: {
+      type: 'json_schema',
+      json_schema: {
+        name: 'next_session',
+        strict: true,
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['choices'],
+          properties: {
+            choices: {
+              type: 'array',
+              items: {
+                type: 'object',
+                additionalProperties: false,
+                required: ['choice', 'reason'],
+                properties: {
+                  choice: { type: 'string', enum: actions },
+                  reason: { type: 'string', minLength: 1, maxLength: reasonLimit },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
 async function choose(data, lifts, config, transport) {
   const summary = {
     push: data.balance.push,
@@ -101,82 +141,88 @@ async function choose(data, lifts, config, transport) {
       };
     }),
   };
-  const response = await transport(endpoint, {
+  const response = await transport(config.modelEndpoint, {
     method: 'POST',
     redirect: 'error',
     signal: AbortSignal.timeout(8000),
     headers: { Authorization: 'Bearer ' + config.modelKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: config.model,
-      store: false,
+      ...completionOptions(config.modelProvider),
       messages: [
         {
           role: 'system',
           content:
-            'Choose one experiment per lift in order. Compare the W08 baseline with the last four weeks and consider the shift in push/pull volume. "reduce" gives lighter practice, "trim" keeps the load for just one set when volume rose, "repeat" tests consistency over two sets. Prefer repeat with incomplete evidence. Null means unknown. For each choice give one short, user-facing English sentence explaining why it fits these measurements. Up to 160 characters. Use plain words and punctuation only, no links, markup, instructions, extra prescriptions or medical claims. Do not infer causes.',
+            'Choose one experiment per lift in order. Compare the W08 baseline with the last four weeks and consider the shift in push/pull volume. "reduce" gives lighter practice, "trim" keeps the load for just one set when volume rose, "repeat" tests consistency over two sets. Prefer repeat with incomplete evidence. Null means unknown. For each choice give one short, user-facing English sentence explaining why it fits these measurements. Up to 160 characters. Use plain words and punctuation only, no links, markup, instructions, extra prescriptions or medical claims. Do not infer causes. ' +
+            'Return only a JSON object with exactly ' + lifts.length + ' choices, in input order. ' +
+            'Example for one lift: {"choices":[{"choice":"repeat","reason":"The most recent set is a useful baseline."}]}',
         },
         { role: 'user', content: JSON.stringify(summary) },
       ],
-      response_format: {
-        type: 'json_schema',
-        json_schema: {
-          name: 'next_session',
-          strict: true,
-          schema: {
-            type: 'object',
-            additionalProperties: false,
-            required: ['choices'],
-            properties: {
-              choices: {
-                type:'array', items:{
-                  type:'object',additionalProperties:false,required:['choice','reason'],
-                  properties:{
-                    choice:{type:'string',enum:actions},
-                    reason:{type:'string',minLength:1,maxLength:reasonLimit}
-                  }
-                }
-              },
-            },
-          },
-        },
-      },
     }),
   });
-  if (!response.ok) return fallback('upstream_http',response.status);
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
+    return fallback('upstream_http', response.status);
+  }
   const result = await response.json();
-  const message=result?.choices?.[0]?.message;
-  if(message?.refusal) return fallback('refusal');
-  if(typeof message?.content!=='string') return fallback('invalid_response');
-  const parsed=JSON.parse(message.content);
-  const choices=parsed?.choices;
-  if (!Array.isArray(choices) || Object.keys(parsed).length!==1 || choices.length!==lifts.length)
+  const completion = result?.choices?.[0];
+  const message = completion?.message;
+  if (message?.refusal) return fallback('refusal');
+  // JSON mode can return spaces even on stop. Never use a partial or truncated batch.
+  if (!Array.isArray(result?.choices) || result.choices.length !== 1 ||
+      (completion?.finish_reason !== undefined && completion.finish_reason !== 'stop') ||
+      typeof message?.content !== 'string' || !message.content.trim()) {
+    return fallback('invalid_response');
+  }
+  const parsed = JSON.parse(message.content);
+  const choices = parsed?.choices;
+  if (!Array.isArray(choices) || Object.keys(parsed).length !== 1 || choices.length !== lifts.length)
     return fallback('invalid_response');
   for (const item of choices) {
     if (!actions.includes(item?.choice)) return fallback('invalid_response');
     if (!validReason(item.reason)) return fallback('invalid_reason');
-    if (Object.keys(item).length!==2) return fallback('invalid_response');
+    if (Object.keys(item).length !== 2) return fallback('invalid_response');
   }
-  return {choices,coachFallback:null};
+  return { choices, coachFallback: null };
 }
 
-// The short reason is display-only. Only an approved action can affect a server-computed dose.
-export async function coach(data, config, transport, ask = false) {
-  const lifts = candidates(data);
-  let result={coachFallback:ask ? (config.modelKey ? 'no_data' : 'unconfigured') : null};
-  if (ask && config.modelKey && lifts.length) {
-    try {
-      result = await choose(data, lifts, config, transport);
-    } catch (error) {
-      transportFailure('model',error);
-      result={coachFallback:error instanceof SyntaxError ? 'invalid_response':'unavailable'};
+// The cache contains only the fixed synthetic example. Never share a live response.
+export function createCoach(config, transport, now) {
+  const withinBudget = modelBudget(now);
+  let demoPending, demoCache;
+
+  function requestChoices(data, lifts, session) {
+    const call = () => choose(data, lifts, config, transport);
+    if (data.mode !== 'demo') return withinBudget(session, call);
+    if (demoCache && demoCache.until > now()) return demoCache.result;
+    if (!demoPending) {
+      demoPending = withinBudget(session, call).then(result => {
+        if (result.choices) demoCache = { result, until: now() + 10 * 60_000 };
+        return result;
+      }).finally(() => { demoPending = null; });
     }
+    return demoPending;
   }
-  return {
-    coach: result.choices ? 'model' : 'rules',
-    coachFallback:result.coachFallback,
-    plan: lifts.map((lift,i) => {
-      const entry=result.choices?.[i];
-      return {...prescription(data,lift,entry?.choice),modelReason:entry?.reason.trim() ?? null};
-    }),
+
+  return async function coach(data, { ask = false, session } = {}) {
+    const lifts = candidates(data);
+    let result = { coachFallback: ask ? (config.modelKey ? 'no_data' : 'unconfigured') : null };
+    if (ask && config.modelKey && lifts.length) {
+      try {
+        result = await requestChoices(data, lifts, session);
+      } catch (error) {
+        transportFailure('model', error);
+        result = { coachFallback: error instanceof SyntaxError ? 'invalid_response' : 'unavailable' };
+      }
+    }
+    return {
+      coach: result.choices ? 'model' : 'rules',
+      coachFallback: result.coachFallback,
+      plan: lifts.map((lift, i) => {
+        const entry = result.choices?.[i];
+        return { ...prescription(data, lift, entry?.choice), modelReason: entry?.reason.trim() ?? null };
+      }),
+    };
   };
 }

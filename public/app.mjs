@@ -34,6 +34,15 @@ function account(view, live) {
   $('mode').textContent = live ? 'My Hevy' : 'Demo mode';
   $('account').hidden = !view.configured;
   $('connect').hidden = view.connected;
+  if (view.modelAvailable) {
+    const provider = view.modelProvider;
+    $('connection-ai').textContent = 'Only an optional AI request sends a training summary to ' + provider + '.';
+    $('ai-provider').textContent = provider;
+    $('ask').textContent = 'Send summary to ' + provider;
+    $('ai-retention').textContent = provider === 'OpenAI'
+      ? 'OpenAI may keep monitoring logs for up to 30 days or longer for legal or safety reasons.'
+      : 'The provider’s data retention policy applies.';
+  }
   $('use-demo').hidden = !live;
   $('use-live').hidden = !view.connected || live;
   $('logout').hidden = !view.connected;
@@ -76,7 +85,7 @@ function setupCase(view) {
   function renderCoach() {
     const model = view.coach === 'model';
     $('coach-source').textContent =
-      `03 / ${model ? 'AI coach · OpenAI' : 'Coach · Rules'}${live ? '' : ' · Demo'}`;
+      `03 / ${model ? 'AI coach · ' + view.modelProvider : 'Coach · Rules'}${live ? '' : ' · Demo'}`;
     const compare = balance.total
       ? `W09–12 · ${balance.push} push / ${balance.pull} pull sets` +
         (previous.total ? ` (W05–08 · ${previous.push} / ${previous.pull})` : '')
@@ -244,6 +253,8 @@ function setupCase(view) {
       $('coach-state').textContent =
         view.coach === 'model'
           ? 'AI suggestions ready. Review the new selection below.'
+          : view.coachFallback === 'rate_limited'
+          ? 'AI request limit reached. Showing the local rule coach.'
           : view.coachFallback==='invalid_response'
           ? 'The AI response was incomplete or invalid. Showing the local rule coach.'
           : 'AI is unavailable. Showing the local rule coach.';

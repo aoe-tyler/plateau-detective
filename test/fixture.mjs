@@ -44,7 +44,11 @@ export async function fixture(options = {}) {
   const sensitive = [secret, modelKey];
   const env = { HEVY_REDIRECT_URI: redirectUri };
   if (!options.unconfigured) Object.assign(env, { HEVY_CLIENT_ID: client, HEVY_CLIENT_SECRET: secret });
-  if (options.model) env.OPENAI_API_KEY = modelKey;
+  if (options.model) {
+    env[options.keyName ?? 'MODEL_API_KEY'] = modelKey;
+    if (options.modelBase !== undefined) env.MODEL_BASE_URL = options.modelBase;
+    if (options.modelName !== undefined) env.MODEL_NAME = options.modelName;
+  }
   const log = { grants: [], reads: [], writes: [], models: [], violations: [], diagnostics: [] };
   let clock = today,
     access,
@@ -84,7 +88,9 @@ export async function fixture(options = {}) {
         user_id: 'private-user',
       });
     }
-    if (url.href === 'https://api.openai.com/v1/chat/completions') {
+    if (url.href === (options.expectedEndpoint ?? 'https://api.deepseek.com/chat/completions')) {
+      check(init.method === 'POST' && init.redirect === 'error', 'model transport');
+      check(headers.get('content-type') === 'application/json', 'model content type');
       check(headers.get('authorization') === 'Bearer ' + modelKey, 'model header');
       log.models.push(JSON.parse(init.body));
       if (options.modelFailure) throw Error('private-upstream-detail ' + sensitive.join(' '));

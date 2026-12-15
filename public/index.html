@@ -198,11 +198,12 @@
             <details id="ai-options" hidden>
               <summary>Ask AI for a second opinion</summary>
               <p>
-                OpenAI receives lift and volume summaries only. This server keeps drafts in memory for 15
-                minutes. OpenAI may retain monitoring logs for up to 30 days or longer for legal or safety
-                reasons. A new proposal clears your selections.
+                <span id="ai-provider"></span> receives movement categories, estimated strength, top sets,
+                plateau flags and push/pull totals only when you ask. Names, notes and account details stay
+                out of the request. This server keeps your draft in memory for 15 minutes.
+                <span id="ai-retention"></span> A new proposal clears your selections.
               </p>
-              <button id="ask" class="subtle">Send summary to OpenAI</button>
+              <button id="ask" class="subtle">Send summary for AI review</button>
             </details>
             <p id="coach-state" role="status"></p>
           </section>
@@ -268,7 +269,7 @@
       </p>
       <p>
         Login stays on Hevy. This server keeps your session in memory for up to 8 hours and your draft for
-        15 minutes. Only an optional AI request sends summary numbers to OpenAI.
+        15 minutes. <span id="connection-ai">Training analysis uses local rules.</span>
       </p>
       <div class="plan-actions">
         <button class="subtle" id="stay" autofocus>Stay in demo</button

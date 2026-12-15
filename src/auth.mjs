@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { modelSettings } from './model.mjs';
 import {diagnose,transportFailure} from './diagnostics.mjs';
 
 const tokenEndpoint = 'https://hevy.com/api/token';
@@ -32,8 +33,7 @@ export function settings(env) {
     client: env.HEVY_CLIENT_ID,
     secret: env.HEVY_CLIENT_SECRET,
     configured: Boolean(env.HEVY_CLIENT_ID && env.HEVY_CLIENT_SECRET),
-    modelKey: env.OPENAI_API_KEY,
-    model: env.OPENAI_MODEL || 'gpt-4.1-mini',
+    ...modelSettings(env),
   };
 }
 

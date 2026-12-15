@@ -189,9 +189,12 @@ await scenario(
     await page.locator('#plan-items input').first().check();
     assert.equal(f.log.models.length, 0);
     await page.click('#ai-options summary');
+    assert.equal(await page.textContent('#ask'), 'Send summary to DeepSeek');
+    assert.match(await page.textContent('#ai-options'), /DeepSeek/);
+    assert.doesNotMatch(await page.textContent('#ai-options'), /OpenAI/);
     await page.click('#ask');
     await page.waitForFunction(() =>
-      document.querySelector('#coach-source').textContent.includes('OpenAI')
+      document.querySelector('#coach-source').textContent.includes('AI coach · DeepSeek')
     );
     assert.equal(f.log.models.length, 1);
     assert.deepEqual(await page.locator('.model-reason .reason-text').allTextContents(),

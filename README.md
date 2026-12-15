@@ -34,8 +34,10 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 | `HEVY_CLIENT_ID` | 真实 OAuth 联调必填 |
 | `HEVY_CLIENT_SECRET` | 真实 OAuth 联调必填，仅在服务端读取 |
 | `HEVY_REDIRECT_URI` | 回调不同于默认值时填写，使用独立路径，不带查询或片段 |
-| `OPENAI_API_KEY` | 自愿启用模型教练时填写 |
-| `OPENAI_MODEL` | 可选，指定支持 Chat Completions 严格结构化输出的模型 |
+| `MODEL_BASE_URL` | 可选，默认 `https://api.deepseek.com`。使用 HTTPS 基址，可带路径前缀，末尾自动追加 `/chat/completions`。不带账号、密码、查询或片段 |
+| `MODEL_NAME` | 默认 `deepseek-flash`。使用其他兼容网关时显式指定模型 |
+| `MODEL_API_KEY` | 可选，只配置在服务端。它会发给上方指定的服务商，切换服务商时同步更换 |
+| `DEEPSEEK_API_KEY` | 只使用 DeepSeek 官方接口时，可单独设置此项，避免把密钥发送给自定义网关 |
 
 模板保持空白。`.gitignore` 已忽略本地配置。请勿在聊天、命令行参数、录屏、提交记录或日志中放入凭据。修改后重启。两个 Hevy 变量都存在时首页出现 **Connect Hevy**。先看权限说明，再跳转到 Hevy 同意授权。回到页面会加载真人数据，已连接时用 **Try demo** 与 **Load my Hevy data** 切换。无工作组或读失败时会显示有原因说明的 demo。切回 demo、重新加载历史或重新生成建议都会让旧草稿失效。
 
@@ -48,9 +50,17 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 - 按上海日期取含当天的最近 84 天，由早到晚每 7 天一组。窗口每天移动。依据公开分页契约逐页读到末页，仅将窗口内的训练送入分析。大账号首读可能较慢。切到 demo 或登出可中止读取。
 - normal、failure、dropset 各计一个工作组，主肌群记一次。只给 weight_reps 正重量、1–10 次组估算 e1RM。单次使用实际重量，其余用 Epley。取每周最佳未舍入数值，W09–12 逐周都有数据且峰值未超过 W08 才标红。W08–12 任一周缺失显示数据不足。缺少 W12 合格组的动作不推荐写入。
 - 推拉按主肌群近似。胸、肩、肱三头计推，上背、背阔、斜方、肱二头计拉。按部分英文动作名纠正硬拉、深蹲、反向飞鸟等。自定义动作和非英文命名可能需要复核。
-- `POST /api/coach` 只在用户点击后请求 OpenAI。只发送匿名动作类别、基准与峰值、最新组、停滞标志和两期推拉计数。模型逐动作返回 `choice` 和简短的 `reason`。选择限定为减重、保持或减组，理由经服务端校验后只以纯文本展示在 Model reason，Training data、剂量与效果来自服务端。任一项理由缺失、超过 160 个字符或含不允许的标记时整批回退规则，不把模型文本写进 routine。两种模式的教练响应都含 `coach`、`coachFallback`、`plan` 和 `draftId`。规则方案的 `plan[].modelReason` 和 demo 的 `draftId` 为 `null`。未配置、超时、拒绝或格式异常时回退本地规则。模型无账号写入权限。请求设为 `store: false`。[OpenAI 数据留存说明](https://developers.openai.com/api/docs/guides/your-data)列明默认滥用监测日志最长保留 30 日，法律或安全要求可能延长。真实数据交给外部模型之前需核对 [Hevy 开发者条款](https://developers.hevy.com/terms)第 5、8 条、服务商安排及告知同意。本轮只用了模拟服务。
+- `POST /api/coach` 由用户主动触发。初次加载只使用本地规则。只发送动作类别、W08 基准、近四周峰值、最新最佳组、停滞标记及两期推拉组数。姓名、模板 ID、训练日期、备注、会话和 Hevy 凭据均不发给模型。
 - `POST /api/routines` 只接受有效本人会话、未过期草稿、明确确认、勾选 ID 和匹配的预览体。服务端从提案重建请求，实际发送到 Hevy 的只有 routine。单会话内同一内容去重，明确拒绝后需重新预览。去重记录随进程或会话结束而清除。写入超时、断网、5xx 都按结果未知处理。
 - 每个请求由服务端生成独立的 `X-Request-Id`。诊断仅向标准错误输出 JSON 的 `requestId`、`stage`、`category`、`status` 四项。状态码指问题发生的环节，例如模型返回 429 时客户端仍可能得到 200 和规则方案。不会记录 URL、请求体、原始异常、凭据或令牌。
+
+## 可选 AI 教练
+
+- 默认使用 [DeepSeek Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/)。按 [JSON Output 指南](https://api-docs.deepseek.com/guides/json_mode/) 请求 `json_object`，提示词提供格式示例。关闭思考模式，最多输出 500 tokens。自定义兼容网关也使用 JSON 模式，不附带 DeepSeek 专属参数。
+- 仅保留旧版 `OPENAI_API_KEY` 和可选 `OPENAI_MODEL` 时，沿用 OpenAI 官方端点、严格 JSON Schema 及 `store: false`。供应商专用密钥只用于对应官方域名。新通用变量优先。未配置、无效地址或无匹配凭据时，页面保留规则版。
+- 每次最多三个动作。服务端校验返回数量和字段，`choice` 只允许 `reduce`、`repeat`、`trim`，`reason` 只允许最长 160 字符的纯文本。空白、截断、拒答、任一项不合格、超时（8 秒）或上游错误均整批回退规则，不自动重试。页面分别标注服务商、训练证据与模型理由。重量、组次始终由服务端计算，理由不进入 Hevy 计划，保存仍需本人预览确认。
+- 单进程最多并发两次模型请求，每个上海自然日最多 500 次。已登录会话另限每分钟 3 次、每日 30 次。上游失败也计入次数，触发限制后返回规则版。匿名 Demo 受全站上限保护。固定 Demo 合并同时请求并缓存成功结果 10 分钟，真人结果不跨会话复用。内存计数随重启清零，仍需设置供应商侧费用控制。
+- 开通真人数据处理前，按 [Hevy 开发者条款](https://developers.hevy.com/terms) 核实 AI 处理的批准范围、供应商协议、保留期限及告知同意。请勿把供应商专属的数据保留承诺套用到其他服务商。
 
 ## 免费部署
 
@@ -58,8 +68,8 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 
 | 平台 | 平台注入 | 公网地址配置 | 开启 Hevy 登录 | 可选模型 |
 | --- | --- | --- | --- | --- |
-| Railway | `PORT` | `HEVY_REDIRECT_URI` | `HEVY_CLIENT_ID`、`HEVY_CLIENT_SECRET` | `OPENAI_API_KEY`、`OPENAI_MODEL` |
-| Render Free | `PORT` | `HEVY_REDIRECT_URI` | `HEVY_CLIENT_ID`、`HEVY_CLIENT_SECRET` | `OPENAI_API_KEY`、`OPENAI_MODEL` |
+| Railway | `PORT` | `HEVY_REDIRECT_URI` | `HEVY_CLIENT_ID`、`HEVY_CLIENT_SECRET` | `MODEL_API_KEY`、`MODEL_BASE_URL`、`MODEL_NAME` |
+| Render Free | `PORT` | `HEVY_REDIRECT_URI` | `HEVY_CLIENT_ID`、`HEVY_CLIENT_SECRET` | `MODEL_API_KEY`、`MODEL_BASE_URL`、`MODEL_NAME` |
 
 ### Railway 首选路径
 
