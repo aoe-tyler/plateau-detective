@@ -10,6 +10,7 @@ import {withDiagnostics,diagnose} from './diagnostics.mjs';
 
 const assets = new Map([
   ['/', 'index.html'],
+  ['/privacy', 'privacy.html'],
   ['/app.mjs', 'app.mjs'],
   ['/payload.mjs', 'payload.mjs'],
   ['/charts.mjs', 'charts.mjs'],
@@ -91,6 +92,7 @@ export function createApp({ env = {}, transport = fetch, now = Date.now, log=con
     const result = await coach(data);
     if (data.mode === 'live' && signal.aborted) return report(s, false);
     const draftId = data.mode === 'live' ? saveDraft(s, data, result.plan, now) : null;
+    const modelAvailable = data.mode === 'demo' && Boolean(config.modelKey);
     return {
       ...data,
       ...result,
@@ -98,8 +100,8 @@ export function createApp({ env = {}, transport = fetch, now = Date.now, log=con
       draftId,
       connected: Boolean(s?.tokens),
       configured: config.configured,
-      modelAvailable: Boolean(config.modelKey),
-      modelProvider: config.modelKey ? config.modelProvider : null,
+      modelAvailable,
+      modelProvider: modelAvailable ? config.modelProvider : null,
     };
   }
 

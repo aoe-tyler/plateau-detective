@@ -36,12 +36,8 @@ function account(view, live) {
   $('connect').hidden = view.connected;
   if (view.modelAvailable) {
     const provider = view.modelProvider;
-    $('connection-ai').textContent = 'Only an optional AI request sends a training summary to ' + provider + '.';
     $('ai-provider').textContent = provider;
     $('ask').textContent = 'Send summary to ' + provider;
-    $('ai-retention').textContent = provider === 'OpenAI'
-      ? 'OpenAI may keep monitoring logs for up to 30 days or longer for legal or safety reasons.'
-      : 'The provider’s data retention policy applies.';
   }
   $('use-demo').hidden = !live;
   $('use-live').hidden = !view.connected || live;
@@ -81,6 +77,7 @@ function setupCase(view) {
     : 'Hevy Labs · Synthetic training data · Simulation only';
   $('layout').hidden = false;
   const selectLift = charts(view);
+  $('ai-demo-only').hidden = !live;
 
   function renderCoach() {
     const model = view.coach === 'model';

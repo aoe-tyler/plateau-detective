@@ -33,6 +33,24 @@ test('Platform start, engine, PORT, 0.0.0.0 and canonical public redirect stay i
   assert.equal(settings({PORT:'8188'}).redirectUri,'http://localhost:8188/oauth/callback');
   for(const PORT of ['0','-2','8e3','65536','abc','1.1'])assert.throws(()=>settings({PORT}));
   assert.throws(()=>settings({HEVY_REDIRECT_URI:publicOrigin+'/healthz'}));
+  assert.throws(()=>settings({HEVY_REDIRECT_URI:publicOrigin+'/privacy'}));
+});
+test('Privacy notice is public, linked before OAuth, and does not contact upstreams', async t => {
+  const f = await using(t, {redirectUri, model: () => assert.fail('privacy must not contact a model')});
+  const headers = {'x-forwarded-proto': 'https'};
+  const privacy = await viaProxy(f, '/privacy', headers);
+  assert.equal(privacy.status, 200);
+  assert.match(privacy.headers['content-type'], /^text\/html/);
+  assert.equal(privacy.headers['set-cookie'], undefined);
+  assert.match(privacy.body, /Privacy \/ AI data/);
+  assert.match(privacy.body, /does not persist your training data to disk or a database/);
+  assert.match(privacy.body, /synthetic\s+training summary/);
+  assert.match(privacy.body, /No connected Hevy\s+training data or account details are sent/);
+  assert.match(privacy.body, /Apps and AI plugins/);
+  const home = await viaProxy(f, '/', headers);
+  assert.match(home.body, /<footer[^>]*>[\s\S]*?<a href="\/privacy">Privacy \/ AI data<\/a>[\s\S]*?<\/footer>/);
+  assert.match(home.body, /<dialog id="connection"[\s\S]*?<a href="\/privacy">Privacy \/ AI data<\/a>[\s\S]*?<\/dialog>/);
+  assert.equal(f.log.grants.length + f.log.reads.length + f.log.models.length, 0);
 });
 test('GET and HEAD healthz accept platform probe hosts without cookies, OAuth, reads or model calls',async t=>{
   const f=await using(t,{redirectUri,model:()=>{throw Error()}});

@@ -18,7 +18,7 @@ export function settings(env) {
     url.password ||
     url.href.includes('#') ||
     url.search ||
-    ['/', '/healthz','/app.mjs','/charts.mjs','/payload.mjs','/style.css'].includes(url.pathname) ||
+    ['/', '/healthz', '/privacy','/app.mjs','/charts.mjs','/payload.mjs','/style.css'].includes(url.pathname) ||
     /^\/(api|auth)\//.test(url.pathname)
   ) {
     throw new Error('Invalid HEVY_REDIRECT_URI');

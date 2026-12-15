@@ -18,21 +18,19 @@ test('Correlated diagnostics distinguish model failures without fake tokens, req
   const cases=[
     [{model:()=>{},modelFailure:true},'transport',502],
     [{model:()=>new Response('private-upstream-detail',{status:429})},'upstream_http',429],
-    [{model:()=>modelAnswer([{choice:'trim'},{choice:'repeat'}])},'invalid_reason',502],
-    [{model:()=>modelAnswer()},'invalid_response',502],
+    [{model:()=>modelAnswer([{choice:'trim'},{choice:'repeat'},{choice:'trim'}])},'invalid_reason',502],
+    [{model:()=>modelAnswer([])},'invalid_response',502],
     [{model:()=>new Response('bad json')},'invalid_json',502],
     [{model:()=>{throw new DOMException('private-upstream-detail','TimeoutError')}},'timeout',504]
   ];
   for(const [options,category,status] of cases){
     const f=await using(t,options);
-    await f.login();
-    const live=await f.call('/api/dashboard?mode=live');
-    const response=await f.call('/api/coach',{mode:'live',draftId:live.data.draftId,private:'private-body'});
+    const demo=await f.call('/api/dashboard?mode=demo');
+    const response=await f.call('/api/coach',{mode:'demo',private:'private-body'});
     assert.equal(response.status,200);
     assert.equal(response.data.coach,'rules');
-    assert.notEqual(response.requestId,live.requestId);
+    assert.notEqual(response.requestId,demo.requestId);
     const e=expectEvent(f,response,'model',category,status);
-    assert.ok(!f.log.diagnostics.join('').includes(live.data.draftId));
     assert.ok(!/private-body|test-code|Bearer|Barbell|modelKey|authorization|stack|payload/i.test(f.log.diagnostics.join('')));
     if(category==='invalid_reason') console.log('Captured redacted diagnostic',JSON.stringify(e));
   }

@@ -37,22 +37,19 @@ test('Model can propose less volume without inventing weights or exercise IDs', 
   assert.match(data.plan[0].effect, /volume/);
   assert.equal(f.log.writes.length, 0);
 });
-test('Model only on explicit request, anonymised input and bounded choices. No Hevy writes', async (t) => {
-  const f = await using(t, {
-    model: () => modelAnswer(modelDecisions.slice(0, 2)),
-  });
+test('Connected data stays on the rule coach even when AI is configured and explicitly requested', async t => {
+  const f = await using(t, { model: () => modelAnswer() });
   await f.login();
   const view = (await f.call('/api/dashboard?mode=live')).data;
-  assert.equal(f.log.models.length, 0);
+  assert.equal(view.modelAvailable, false);
+  assert.equal(view.modelProvider, null);
   const r = await f.call('/api/coach', { mode: 'live', draftId: view.draftId });
-  assert.equal(r.data.coach, 'model');
-  assert.equal(r.data.plan.length, 2);
-  assert.equal(r.data.plan[0].modelReason, modelDecisions[0].reason);
-  assert.notEqual(r.data.plan[0].modelReason, r.data.plan[0].evidence);
-  assert.notEqual(r.data.draftId, view.draftId);
-  assert.doesNotMatch(JSON.stringify(f.log.models), /liftA|liftB|private-user|Barbell|start_time|notes/);
-  assert.ok(!Object.hasOwn(f.log.models[0], 'store'));
-  assert.match(f.log.models[0].messages[0].content, /exactly 2 choices/);
+  assert.equal(r.status, 200);
+  assert.equal(r.data.coach, 'rules');
+  assert.equal(r.data.coachFallback, 'demo_only');
+  assert.deepEqual(r.data.plan, view.plan);
+  assert.ok(r.data.draftId);
+  assert.equal(f.log.models.length, 0);
   assert.equal(f.log.writes.length, 0);
 });
 test('Unavailable, rejected and invalid model outputs fall back to usable rule coach', async (t) => {
@@ -220,41 +217,26 @@ test('DeepSeek empty, truncated, refused or malformed completions fall back as o
   }
 });
 
-test('cache only synthetic successes and never reuse them for live data', async t => {
-  const f = await using(t, { model: async () => {
-    return modelAnswer(f.log.models.length === 2 ? modelDecisions.slice(0, 2) : modelDecisions);
-  } });
-  const demo = () => f.call('/api/coach', { mode:'demo' });
-  assert.equal((await demo()).data.coach,'model');
-  assert.equal((await demo()).data.coach,'model');
-  assert.equal(f.log.models.length,1);
+test('Connected session can ask about the fixed demo; no live data reaches the synthetic cache', async t => {
+  const f = await using(t, { model: () => modelAnswer() });
   await f.login();
   const {data} = await f.call('/api/dashboard?mode=live');
-  const live = await f.call('/api/coach',{mode:'live',draftId:data.draftId});
-  assert.equal(live.data.coach,'model');
-  assert.equal(live.data.plan.length,2);
-  assert.equal(f.log.models.length,2);
+  const askDemo = () => f.call('/api/coach', {mode:'demo', draftId:data.draftId, workouts:['private-injected-data']});
+  const first = await askDemo();
+  assert.equal(first.data.coach,'model');
+  assert.equal(first.data.draftId,null);
+  assert.equal(first.data.plan.length,3);
+  assert.deepEqual(JSON.parse(f.log.models[0].messages[1].content).lifts.map(lift => lift.topKg),[85,67.5,50]);
+  assert.doesNotMatch(JSON.stringify(f.log.models), /liftA|liftB|private-user|Barbell|start_time|notes|private-injected-data/);
+  const live = await f.call('/api/coach', {mode:'live', draftId:data.draftId});
+  assert.equal(live.data.coach,'rules');
+  assert.equal(live.data.coachFallback,'demo_only');
+  assert.deepEqual(live.data.plan,data.plan);
+  assert.deepEqual((await askDemo()).data,first.data);
+  assert.equal(f.log.models.length,1);
   f.tick(600_000);
-  await demo();
-  assert.equal(f.log.models.length,3);
-});
-
-test('live quota falls back to rules and keeps the draft usable', async t => {
-  const f = await using(t,{model:()=>modelAnswer(modelDecisions.slice(0,2))});
-  await f.login();
-  let {data} = await f.call('/api/dashboard?mode=live');
-  const original = data.plan;
-  for (let i=0;i<4;i++) {
-    ({data}=await f.call('/api/coach',{mode:'live',draftId:data.draftId}));
-    assert.equal(data.coach,i<3?'model':'rules');
-  }
-  assert.equal(data.coachFallback,'rate_limited');
-  assert.deepEqual(data.plan,original);
-  assert.equal(f.log.models.length,3);
-  f.tick(60000);
-  const retry=await f.call('/api/coach',{mode:'live',draftId:data.draftId});
-  assert.equal(retry.data.coach,'model');
-  assert.equal(f.log.writes.length,0);
+  assert.equal((await askDemo()).data.coach,'model');
+  assert.equal(f.log.models.length,2);
 });
 
 test('anonymous demo cannot bypass quotas via a cache hit, body fields, or later login', async t => {
@@ -273,37 +255,30 @@ test('anonymous demo cannot bypass quotas via a cache hit, body fields, or later
   assert.equal(f.log.models.length, 1);
 });
 
-test('live account daily quota survives refresh, mode changes and new sessions', async t => {
+test('Account demo quota survives refresh and new sessions; blocked live AI does not consume it', async t => {
   let id = 'private-alice';
   const f = await using(t, {
-    model: () => modelAnswer(modelDecisions.slice(0, 2)), userId: () => id,
+    model: () => modelAnswer(), userId: () => id,
     limits: { MODEL_USER_DAILY_LIMIT: '1' },
   });
-  async function live(expected) {
-    const {data: view} = await f.call('/api/dashboard?mode=live');
-    const response = await f.call('/api/coach', {mode:'live', draftId:view.draftId});
-    assert.equal(response.status, 200);
-    assert.equal(response.data.coach, expected);
-    assert.ok(response.data.draftId);
-    if (expected === 'rules') {
-      assert.equal(response.data.coachFallback, 'daily_limit');
-      assert.deepEqual(response.data.plan, view.plan);
-    }
-    assert.doesNotMatch(response.raw + JSON.stringify(f.log), /private-alice|private-bob|127\.0\.0\.1/);
-  }
+  const ask = () => f.call('/api/coach',{mode:'demo'});
   await f.login();
-  await live('model');
+  const {data: live} = await f.call('/api/dashboard?mode=live');
+  assert.equal((await f.call('/api/coach',{mode:'live',draftId:live.draftId})).data.coachFallback,'demo_only');
+  assert.equal((await ask()).data.coach,'model');
   f.tick(3600_000);
-  await live('rules');
+  await f.call('/api/dashboard?mode=live');
   assert.ok(f.log.grants.includes('refresh_token'));
-  assert.equal((await f.call('/api/coach', {mode:'demo'})).data.coachFallback, 'daily_limit');
+  assert.equal((await ask()).data.coachFallback,'daily_limit');
   await f.login();
-  await live('rules');
+  assert.equal((await ask()).data.coachFallback,'daily_limit');
   id = 'private-bob';
   await f.login();
-  await live('model');
-  assert.equal(f.log.models.length, 2);
-  assert.equal(f.log.writes.length, 0);
+  const other = await ask();
+  assert.equal(other.data.coach,'model');
+  assert.doesNotMatch(other.raw + JSON.stringify(f.log), /private-alice|private-bob|127\.0\.0\.1/);
+  assert.equal(f.log.models.length,2);
+  assert.equal(f.log.writes.length,0);
 });
 
 test('anonymous user and global limits apply on day one, reset at Shanghai midnight', async t => {

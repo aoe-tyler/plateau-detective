@@ -195,13 +195,15 @@
             <p class="coach-foot">
               Logs can flag a stall. They can’t tell us whether sleep, recovery or effort caused it.
             </p>
+            <p class="coach-foot" id="ai-demo-only" hidden>
+              Connected training uses local rules only. <a href="/?mode=demo">Switch to the synthetic demo</a>.
+            </p>
             <details id="ai-options" hidden>
               <summary>Ask AI for a second opinion</summary>
               <p>
-                <span id="ai-provider"></span> receives movement categories, estimated strength, top sets,
-                plateau flags and push/pull totals only when you ask. Names, notes and account details stay
-                out of the request. This server keeps your draft in memory for 15 minutes.
-                <span id="ai-retention"></span> A new proposal clears your selections.
+                <span id="ai-provider"></span> receives only synthetic movement categories, estimated
+                strength, top sets, plateau flags and push/pull totals when you ask. No connected Hevy
+                data is sent. A new proposal clears your selections. <a href="/privacy">Privacy / AI data</a>.
               </p>
               <button id="ask" class="subtle">Send summary for AI review</button>
             </details>
@@ -242,7 +244,8 @@
         </aside>
       </div>
       <footer class="footer">
-        <span id="source">Hevy Labs · Plateau Detective</span><a href="#main">Back to top ↑</a>
+        <span id="source">Hevy Labs · Plateau Detective</span>
+        <span><a href="/privacy">Privacy / AI data</a> · <a href="#main">Back to top ↑</a></span>
       </footer>
     </main>
     <dialog id="approval" aria-labelledby="approval-title" aria-describedby="approval-text">
@@ -269,7 +272,8 @@
       </p>
       <p>
         Login stays on Hevy. This server keeps your session in memory for up to 8 hours and your draft for
-        15 minutes. <span id="connection-ai">Training analysis uses local rules.</span>
+        15 minutes. Connected training is analyzed using local rules, not sent to an AI provider.
+        <a href="/privacy">Privacy / AI data</a>.
       </p>
       <div class="plan-actions">
         <button class="subtle" id="stay" autofocus>Stay in demo</button

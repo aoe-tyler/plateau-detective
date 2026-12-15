@@ -226,16 +226,20 @@ await scenario({ model: () => modelAnswer(), limits: { MODEL_IP_DAILY_LIMIT: '1'
   assert.equal(await page.locator('#plan-items input').count(), 3);
   assert.equal(f.log.models.length, 1);
 });
-await scenario({ model: () => new Response('', { status: 503 }) }, async ({ page, f, login }) => {
+await scenario({ model: () => modelAnswer() }, async ({ page, f, login }) => {
+  await page.goto(f.origin + '/?mode=demo');
+  await page.locator('footer').getByRole('link', { name: 'Privacy / AI data' }).click();
+  await page.waitForURL('**/privacy');
+  assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), 'Privacy / AI data');
+  assert.match(await page.textContent('main'), /Apps and AI plugins/);
   await login();
-  await page.click('#ai-options summary');
-  await page.click('#ask');
-  await page.waitForFunction(() =>
-    document.getElementById('coach-state').textContent.includes('local rule coach')
-  );
+  assert.ok(await page.locator('#ai-options').isHidden());
+  assert.ok(await page.locator('#ai-demo-only').isVisible());
+  assert.match(await page.textContent('#coach-source'), /Coach · Rules/);
   assert.ok((await page.locator('#plan-items input').count()) > 0);
+  assert.equal(f.log.models.length, 0);
   assert.equal(f.log.writes.length, 0);
-  console.log('Fake model unavailable → live rule coach visible and usable');
+  console.log('Public privacy page and live rule-only coach verified');
 });
 await scenario({model:()=>modelAnswer([{choice:'trim'},{choice:'repeat',reason:'Missing data.'},{choice:'trim',reason:'Check form.'}])},async({page,f})=>{
   await page.goto(f.origin+'/?mode=demo');
